@@ -63,6 +63,10 @@ canvas.chart{width:100%;height:260px;display:block}
 .bars{display:grid;grid-template-columns:11em minmax(0,1fr) 4em;gap:5px 10px;font-size:14px;align-items:center}
 .bars i{display:block;height:12px;border-radius:6px;background:var(--sup)}
 .bars i.sh{background:var(--acc)}
+#cRates{height:340px}
+.vd{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
+.vd.detected{background:#ff5b3a33;color:#ffb3a3}.vd.weak{background:#ffd00026;color:#ffe27a}.vd.notseen{background:#9fb0c81f;color:#9fb0c8}.vd.nodata{color:#5d6b85}
+#showerTbl td:first-child,#showerTbl th:first-child{text-align:left}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
 td:first-child,th:first-child{text-align:left}
@@ -89,6 +93,7 @@ ul.notes{padding-left:18px;margin:0}ul.notes li{margin-bottom:6px;max-width:80ch
       <button id="t-land" aria-pressed="false">Two years</button>
       <button id="t-cloud" aria-pressed="false">Every echo</button>
       <button id="t-rel" aria-pressed="false">Relationships</button>
+      <button id="t-years" aria-pressed="false">Year by year</button>
     </div>
     <div id="hint"></div>
     <div id="legend"></div>
@@ -150,6 +155,11 @@ ul.notes{padding-left:18px;margin:0}ul.notes li{margin-bottom:6px;max-width:80ch
       </select>
       <p class="small" id="relTxt" style="margin-top:10px"></p>
     </section>
+    <section id="yearsCtl" hidden>
+      <h3>Year by year</h3>
+      <p class="small">Each row is one calendar year of daily meteor rates (echoes per receiver-on hour, interference removed), laid side by side so the same showers line up. Height: rate (square-root scale); colour: how far the day stands above the sporadic background. Labels: the peaks found and the shower each matches.</p>
+      <label class="chk"><input type="checkbox" id="yrBg" checked> Show the sporadic background</label>
+    </section>
     <section id="cloudCtl" hidden>
       <h3>Echo cloud</h3>
       <label for="zax">Height shows</label>
@@ -162,6 +172,15 @@ ul.notes{padding-left:18px;margin:0}ul.notes li{margin-bottom:6px;max-width:80ch
 </div>
 
 <section class="band"><div class="wrap">
+  <h2>Meteor rates over time</h2>
+  <p class="small" id="ratesP"></p>
+  <div class="card"><canvas class="chart" id="cRates" aria-label="Daily meteor rate with shower peaks labelled"></canvas></div>
+  <h2 style="margin-top:28px">Every shower, every year</h2>
+  <p class="small">For each shower in the model, the best day within its active window in each year, against the sporadic background around it. Detected: at least 5 sigma and 1.5 times background. Daytime showers are seen by radio only.</p>
+  <div class="card scroll"><table id="showerTbl"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
   <h2 id="dailyH">Daily echoes against the model</h2>
   <p class="small" id="dailyP"></p>
   <div class="card"><canvas class="chart" id="cDaily" aria-label="Daily echo counts, observed and modelled"></canvas></div>
@@ -281,9 +300,9 @@ const view=$('view'),labels=$('labels'),tip=$('tip');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));view.prepend(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(45,1,0.05,500);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=0.08;
-const scenes={geo:new THREE.Scene(),land:new THREE.Scene(),cloud:new THREE.Scene(),rel:new THREE.Scene()};
+const scenes={geo:new THREE.Scene(),land:new THREE.Scene(),cloud:new THREE.Scene(),rel:new THREE.Scene()};let yearsScene=null;
 let mode='geo';
-const camState={geo:{p:[2.8,9.5,11.5],t:[0,0.8,0]},land:{p:[-3,10,11],t:[0,0.5,0]},cloud:{p:[-4,8.5,12.5],t:[0,1,0]},rel:{p:[10,8,11.5],t:[0,1.2,0]}};
+const camState={geo:{p:[2.8,9.5,11.5],t:[0,0.8,0]},land:{p:[-3,10,11],t:[0,0.5,0]},cloud:{p:[-4,8.5,12.5],t:[0,1,0]},rel:{p:[10,8,11.5],t:[0,1.2,0]},years:{p:[-2.5,7.5,10.5],t:[0,0.9,0]}};
 function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(view);
 
@@ -454,12 +473,36 @@ function buildRel(){relS.remove(relObj);relObj=new THREE.Group();relS.add(relObj
 $('relSel').addEventListener('change',buildRel);
 
 // ---------- legend, hint ----------
+// ---------- year by year ----------
+const RT=D.rates,yearsS=new THREE.Scene();yearsS.add(new THREE.AmbientLight(0xffffff,0.7));{const l=new THREE.DirectionalLight(0xffffff,0.6);l.position.set(-3,8,8);yearsS.add(l)}
+let yearObj=new THREE.Group(),yearLabels=[];yearsS.add(yearObj);const YW=16,YG=2.2,YH=3.4,YMAX=28;
+const rdate=i=>new Date((RT.d0+i)*86400e3+EPOCH);
+const yH=v=>Math.sqrt(Math.max(0,v)/YMAX)*YH;
+function buildYears(){yearsS.remove(yearObj);yearObj=new THREE.Group();yearsS.add(yearObj);yearLabels.forEach(l=>l.el.remove());yearLabels=[];
+  const yrs=[...new Set(RT.rate.map((_,i)=>rdate(i).getUTCFullYear()))],ny=yrs.length;
+  const zOf=y=>(yrs.indexOf(y)-(ny-1)/2)*YG,xOf=dt=>{const y0=Date.UTC(dt.getUTCFullYear(),0,1);return((dt-y0)/86400e3/366-0.5)*YW};
+  yrs.forEach(y=>{const pos=[],col=[],idx=[];let run=-1;const z=zOf(y);
+    RT.rate.forEach((v,i)=>{const dt=rdate(i);if(dt.getUTCFullYear()!==y)return;if(v===null){run=-1;return}
+      const x=xOf(dt),f=RT.bg[i]?v/RT.bg[i]:1,c=heat(Math.min(1,0.22+Math.max(0,f-1)/3.5));const n=pos.length/3;
+      pos.push(x,0,z,x,yH(v),z);col.push(c[0]*0.45,c[1]*0.45,c[2]*0.45,...c);if(run>=0)idx.push(run,run+1,n,run+1,n+1,n);run=n});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);
+    yearObj.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0.92})));
+    if($('yrBg').checked){const bp=[];RT.bg.forEach((b,i)=>{const dt=rdate(i);if(dt.getUTCFullYear()!==y||b===null)return;bp.push(new THREE.Vector3(xOf(dt),yH(b),z+0.01))});
+      if(bp.length>1)yearObj.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bp),new THREE.LineBasicMaterial({color:0x7fc4ff})))}
+    yearObj.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-YW/2,0,z),new THREE.Vector3(YW/2,0,z)]),new THREE.LineBasicMaterial({color:0x33446b})));
+    addLabel(yearLabels,String(y),'rx',new THREE.Vector3(-YW/2-0.7,0.3,z))});
+  'JFMAMJJASOND'.split('').forEach((m,k)=>addLabel(yearLabels,['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][k],'dim',new THREE.Vector3((k/12-0.5)*YW+0.6,0,zOf(yrs[ny-1])+0.9)));
+  [2,5,10,20].forEach(v=>addLabel(yearLabels,v+'/h','dim',new THREE.Vector3(YW/2+0.5,yH(v),zOf(yrs[0]))));
+  RT.events.forEach(e=>{const dt=rdate(e.day);if(!yrs.includes(dt.getUTCFullYear()))return;
+    addLabel(yearLabels,e.code?(e.code+(e.match==='possible'?'?':'')):'?',e.code?'rad':'dim',new THREE.Vector3(xOf(dt),yH(e.rate)+0.18,zOf(dt.getUTCFullYear())))})}
+$('yrBg').addEventListener('change',buildYears);
 function setLegend(){const L=$('legend');
   if(mode==='geo')L.innerHTML='Reflection strength on the 100 km layer<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>weak → strong';
   else if(mode==='land'){const k=$('surf').value;L.innerHTML=(k==='res'?'Observed minus network<div class="bar" style="background:linear-gradient(90deg,#4f6dff,#fff,#ff4f40)"></div>fewer → more than predicted':'Echoes per hour<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>0 → many')+($('showRfi').checked?'<br><span style="color:#c58cff">■</span> interference':'')}
   else if(mode==='rel')L.innerHTML=$('relSel').value==='echo'?'Colour: hour of day (UTC)<div class="bar" style="background:linear-gradient(90deg,hsl(0,75%,60%),hsl(90,75%,60%),hsl(180,75%,60%),hsl(270,75%,60%),hsl(360,75%,60%))"></div>00h → 24h':'Bar height and colour<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>low → high';
+  else if(mode==='years')L.innerHTML='Day rate against background<div class="bar" style="background:linear-gradient(90deg,#3a0a00,#ff2a00,#ffd000,#fff)"></div>background → 4× or more';
   else L.innerHTML='Echo SNR<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>18 dB → 48 dB+'}
-const hints={geo:'Drag to orbit, scroll to zoom. The glowing band is where trails can reflect GRAVES to Lichfield this hour.',land:'Along: date. Across: hour of day (UTC). Height: echoes per hour.',cloud:'Each point is one logged echo: date along, hour of day across. Hover for details.',rel:'3D plots of how the echoes relate to each other and to the model. Drag to turn them.'};
+const hints={years:'Each row is a year of daily meteor rates; the same showers line up from year to year. Drag to turn.',geo:'Drag to orbit, scroll to zoom. The glowing band is where trails can reflect GRAVES to Lichfield this hour.',land:'Along: date. Across: hour of day (UTC). Height: echoes per hour.',cloud:'Each point is one logged echo: date along, hour of day across. Hover for details.',rel:'3D plots of how the echoes relate to each other and to the model. Drag to turn them.'};
 
 // ---------- time ----------
 let cur=0,playing=false,last=0,acc=0;
@@ -492,11 +535,11 @@ $('surf').addEventListener('change',buildLand);$('smooth').addEventListener('cha
 // modes
 const sceneLabels={geo:geoLabels,land:()=>landLabels,cloud:cloudLabels};
 function setMode(m){camState[mode]={p:camera.position.toArray(),t:controls.target.toArray()};mode=m;
-  ['geo','land','cloud','rel'].forEach(k=>{$('t-'+k).setAttribute('aria-pressed',k===m);$(k+'Ctl').hidden=k!==m});
+  ['geo','land','cloud','rel','years'].forEach(k=>{$('t-'+k).setAttribute('aria-pressed',k===m);$(k+'Ctl').hidden=k!==m});
   camera.position.fromArray(camState[m].p);controls.target.fromArray(camState[m].t);controls.update();
-  if(m==='land'&&!landMesh)buildLand();if(m==='cloud'&&!cloudPts)buildCloud();if(m==='rel'&&!relLabels.length)buildRel();
+  if(m==='land'&&!landMesh)buildLand();if(m==='cloud'&&!cloudPts)buildCloud();if(m==='rel'&&!relLabels.length)buildRel();if(m==='years'&&!yearLabels.length)buildYears();
   $('hint').textContent=hints[m];setLegend();tip.style.display='none'}
-$('t-geo').onclick=()=>setMode('geo');$('t-land').onclick=()=>setMode('land');$('t-cloud').onclick=()=>setMode('cloud');$('t-rel').onclick=()=>setMode('rel');
+$('t-geo').onclick=()=>setMode('geo');$('t-land').onclick=()=>setMode('land');$('t-cloud').onclick=()=>setMode('cloud');$('t-rel').onclick=()=>setMode('rel');$('t-years').onclick=()=>setMode('years');
 // hover on the cloud
 const ray=new THREE.Raycaster();ray.params.Points.threshold=0.06;const mouse=new THREE.Vector2();
 renderer.domElement.addEventListener('pointermove',e=>{if(mode!=='cloud'||!cloudPts){tip.style.display='none';return}
@@ -508,12 +551,13 @@ renderer.domElement.addEventListener('dblclick',()=>{if(mode!=='cloud'||tip.styl
 // render loop
 const v3=new THREE.Vector3();
 function project(list){const w=view.clientWidth,h=view.clientHeight;for(const l of list){v3.copy(l.pos).project(camera);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;l.el.style.display=vis?'block':'none';if(vis){l.el.style.left=((v3.x+1)/2*w)+'px';l.el.style.top=((1-v3.y)/2*h)+'px'}}}
-const allLab=()=>[...geoLabels,...radLabels,...landLabels,...cloudLabels,...relLabels];
+const allLab=()=>[...geoLabels,...radLabels,...landLabels,...cloudLabels,...relLabels,...yearLabels];
+const labsFor=m=>m==='geo'?[...geoLabels,...radLabels]:m==='land'?landLabels:m==='rel'?relLabels:m==='years'?yearLabels:cloudLabels;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.1,(now-last)/1000);last=now;
   if(playing){acc+=dt*(+$('speed').value);if(acc>=1){const n=Math.floor(acc);acc-=n;if(cur+n>=NH){playing=false;$('play').textContent='Play'}else setHour(cur+n,n<3)}}
-  if(mode==='geo')fadeEchoes(now);controls.update();renderer.render(scenes[mode],camera);
-  allLab().forEach(l=>l.el.style.display='none');project(mode==='geo'?[...geoLabels,...radLabels]:mode==='land'?landLabels:mode==='rel'?relLabels:cloudLabels)}
+  if(mode==='geo')fadeEchoes(now);controls.update();renderer.render(mode==='years'?yearsS:scenes[mode],camera);
+  allLab().forEach(l=>l.el.style.display='none');project(labsFor(mode))}
 rebuild();placeLayer();drawFan();
 const start=D.peaks.length?D.peaks[D.peaks.length-1].hour:NH-1;
 camera.position.fromArray(camState.geo.p);controls.target.fromArray(camState.geo.t);controls.update();size();setMode('geo');setHour(start,true);requestAnimationFrame(frame);
@@ -541,7 +585,22 @@ function drawDiurnal(){const[c,w,h]=chartCtx($('cDiurnal'));const L=36,B=22,T=10
   for(let k=0;k<=24;k+=6)c.fillText(String(k).padStart(2,'0')+'h',L+k/24*W-10,h-5);
   prof.forEach((p,i)=>{[[p.o,[]],[p.q,[4,3]]].forEach(([a,ds])=>{c.strokeStyle=seasons[i][2];c.setLineDash(ds);c.lineWidth=1.6;c.beginPath();for(let k=0;k<24;k++){const x=L+(k+0.5)/24*W,y=T+Hh-a[k]/mx*Hh;k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()});c.setLineDash([]);
     c.fillStyle=seasons[i][2];c.fillText(seasons[i][0],L+W-70,T+14+i*15)})}
-const roC=new ResizeObserver(()=>{drawDaily();drawDiurnal()});roC.observe($('cDaily'));roC.observe($('cDiurnal'));
+function drawRates(){const[c,w,h]=chartCtx($('cRates'));const L=44,B=24,T=30,W=w-L-10,Hh=h-B-T,n=RT.rate.length,ym=30;
+  const X=i=>L+i/(n-1)*W,Y=v=>T+Hh-Math.min(v,ym)/ym*Hh;c.font='12px Inter,sans-serif';c.fillStyle='#9fb0c8';c.strokeStyle='#26314d';
+  for(const t of [0,5,10,15,20,25,30]){const y=Y(t);c.beginPath();c.moveTo(L,y);c.lineTo(L+W,y);c.stroke();c.fillText(t,L-22,y+4)}
+  c.save();c.translate(12,T+Hh/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText('echoes per hour',0,0);c.restore();
+  for(let i=0;i<n;i++){const dt=rdate(i);if(dt.getUTCDate()===1&&dt.getUTCMonth()%3===0)c.fillText(dt.toISOString().slice(0,7),X(i)-20,h-6)}
+  c.strokeStyle='#7fc4ff';c.lineWidth=1.6;c.beginPath();let pen=false;RT.bg.forEach((b,i)=>{if(b===null){pen=false;return}pen?c.lineTo(X(i),Y(b)):c.moveTo(X(i),Y(b));pen=true});c.stroke();
+  RT.rate.forEach((v,i)=>{if(v===null)return;const f=RT.bg[i]?v/RT.bg[i]:1,col=heat(Math.min(1,0.3+Math.max(0,f-1)/3));c.fillStyle=`rgb(${col.map(x=>Math.round(x*255)).join(',')})`;c.beginPath();c.arc(X(i),Y(v),f>1.5?2.6:1.8,0,7);c.fill()});
+  c.textAlign='center';let lastX=-99,lift=0;RT.events.forEach(e=>{const x=X(e.day),y=Y(e.rate);lift=x-lastX<34?lift+1:0;lastX=x;const ty=Math.max(12,y-10-lift*13);
+    c.strokeStyle=e.code?'#ffd9a888':'#9fb0c855';c.beginPath();c.moveTo(x,y-3);c.lineTo(x,ty+2);c.stroke();c.fillStyle=e.code?'#ffd9a8':'#9fb0c8';c.font=(e.code?'600 ':'')+'11px Inter,sans-serif';
+    c.fillText(e.code?e.code+(e.match==='possible'?'?':''):'?',x,ty)});c.textAlign='left';
+  c.font='12px Inter,sans-serif';c.fillStyle='#ff9a6a';c.fillText('● daily rate (brighter = further above background)',L+8,14);c.fillStyle='#7fc4ff';c.fillText('— sporadic background',L+300,14);c.fillStyle='#ffd9a8';c.fillText('labels: shower matched to each peak (? possible / unidentified)',L+460,14)}
+const ndet=RT.events.filter(e=>e.code).length;
+$('ratesP').textContent=`Daily meteor rate at Lichfield (echoes per hour the receiver was on, interference removed; days with at least 12 hours). The blue line is the sporadic background (a 21-day running median). ${RT.events.length} days or runs of days stand at least 5 sigma and 1.5 times above it; ${ndet} match a shower by the date (solar longitude), the rest are marked ?. QUA Quadrantids, LYR Lyrids, ETA eta Aquariids, ARI/ZPE Daytime Arietids / zeta Perseids, SDA Southern delta Aquariids, PER Perseids, DSX Daytime Sextantids, ORI Orionids, NTA Northern Taurids, LEO Leonids, GEM Geminids, URS Ursids.`;
+{const vcls={detected:'detected',weak:'weak','not seen':'notseen','no data':'nodata'};const rows=RT.table.slice().sort((a,b)=>M.showers.findIndex(s=>s[0]===a.code)-M.showers.findIndex(s=>s[0]===b.code)||a.year-b.year);
+ $('showerTbl').innerHTML='<tr><th>Shower</th><th>Year</th><th>Best day</th><th>Echoes/h</th><th>Background</th><th>× background</th><th>Sigma</th><th>Verdict</th></tr>'+rows.map(r=>`<tr><td>${esc(r.name)}${r.daytime?' <span class="small">(daytime)</span>':''}</td><td>${r.year}</td><td>${esc(r.best_date||r.peak_date)}</td><td>${r.rate!=null?r.rate.toFixed(1):'–'}</td><td>${r.bg!=null?r.bg.toFixed(1):'–'}</td><td>${r.factor!=null?r.factor.toFixed(1):'–'}</td><td>${r.sig!=null?r.sig.toFixed(0):'–'}</td><td><span class="vd ${vcls[r.verdict]}">${esc(r.verdict)}</span></td></tr>`).join('')}
+const roC=new ResizeObserver(()=>{drawDaily();drawDiurnal();drawRates()});roC.observe($('cDaily'));roC.observe($('cDiurnal'));roC.observe($('cRates'));
 // share, metrics, notes
 const sh=M.share;const order=Object.keys(sh).sort((a,b)=>sh[b]-sh[a]);const smax=sh[order[0]];
 $('share').innerHTML=order.filter(k=>sh[k]>=0.001).map(k=>{const isSh=M.showers.some(s=>s[0]===k);return`<span>${esc(M.group_names[GROUPS.indexOf(k)])}</span><i class="${isSh?'sh':''}" style="width:${sh[k]/smax*100}%"></i><span>${(sh[k]*100).toFixed(1)}%</span>`}).join('');
@@ -550,7 +609,7 @@ const mrows=[['Hours',m=>fmt(m.hours)],['Hourly deviance explained, physics',m=>
 const ks=['train','stop','test'].filter(k=>M.metrics[k]);
 $('metrics').innerHTML='<tr><th></th>'+ks.map(k=>`<th>${{train:'Training',stop:'Stopping set',test:'Held-out months'}[k]}</th>`).join('')+'</tr>'+mrows.map(r=>'<tr><td>'+r[0]+'</td>'+ks.map(k=>`<td>${esc(r[1](M.metrics[k]))}</td>`).join('')+'</tr>').join('');
 $('metricNote').textContent=M.metric_note;
-$('noteRfi').textContent=`Interference: ${fmt(S.hours_rfi)} hours (${fmt(S.events_rfi)} logged "echoes") were bursts spread over hundreds of Hz with SNR at the trigger level; they are left out of the fits. Times are taken as UTC: ${M.offset_note}`;
+$('noteRfi').textContent=`Interference: ${fmt(S.hours_rfi)} hours (${fmt(S.events_rfi)} logged "echoes") were bursts spread over hundreds of Hz with SNR at the trigger level; they are left out of the fits. Log clock: ${M.offset_note}`;
 $('dailyP').textContent='Echoes per day (scaled to 24 h when the receiver was on for part of the day). Purple ticks: days with interference hours removed.';
 $('foot').innerHTML=esc(M.credit);
 }

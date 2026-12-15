@@ -3,7 +3,7 @@
 """143MHz Meteor Scatter Studio Standalone - runs the 143MHz Meteor Scatter Studio flowgraph without GNU Radio.
 
 Author: Andrew Thornett, with the assistance of Claude AI (Anthropic).
-This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.1 / RadioScope Standalone
+This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.2 / RadioScope Standalone
 (Andrew Thornett).
 
 Usage:
@@ -24,9 +24,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, 'grlite', 'compat'))   # gnuradio / pmt stand-ins
 sys.path.insert(0, HERE)
 
-DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.1.grc')
-SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.1_small_blocks.grc')
-VERSION = 'V1.1 BETA (15 Dec 2026)'
+DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2.grc')
+SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2_small_blocks.grc')
+VERSION = 'V1.2 BETA (15 Dec 2026)'
 os.environ.setdefault('MS_ROOT', os.path.dirname(ROOT))
 os.environ.setdefault('METEOR_CORE_DIR', os.path.join(ROOT, 'native'))
 
@@ -169,6 +169,14 @@ def selftest():
         ok_c = u == ['03-29 00', '03-29 01', '07-01 11', '10-25 00', '10-25 02']
         print('  UK local time to UTC: %s (%s)' % (', '.join(u), 'OK' if ok_c else 'WRONG'))
         good &= ok_c
+        m = [core.match_shower(x) for x in (262.2, 283.15, 140.0, 330.0)]
+        got = [(x[0], x[2]) if x else None for x in m]
+        ok_s = got == [('GEM', 'yes'), ('QUA', 'yes'), ('PER', 'yes'), None]
+        print('  shower matching by solar longitude: %s (%s)' % (got, 'OK' if ok_s else 'WRONG'))
+        good &= ok_s
+        A = core.rate_analysis(H)
+        print('  rate analysis on the synthetic logs: %d days, %d peaks (should be 10 days)' % (len(A['rate']), len(A['events'])))
+        good &= len(A['rate']) == 10
         print('  Self-test: %s' % ('OK' if good else 'FAILED'))
         return bool(good)
     except Exception:

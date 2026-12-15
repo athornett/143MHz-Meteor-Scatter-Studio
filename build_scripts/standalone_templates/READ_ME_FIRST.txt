@@ -1,4 +1,4 @@
-143MHz Meteor Scatter Studio Standalone V1.1 BETA (151226) - no GNU Radio needed
+143MHz Meteor Scatter Studio Standalone V1.2 BETA (151226) - no GNU Radio needed
 
   1. Run _1_INSTALL_METEOR_STUDIO_RUN_AS_ADMINISTRATOR.bat once (a private Python, about 5-15 minutes; it reuses
      the Python of your other RA programs - 1420MHz Neural Studio, RadioScope - if it is there). From an offline

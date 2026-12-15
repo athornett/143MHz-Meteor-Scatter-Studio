@@ -237,3 +237,99 @@ def summary(ev, H):
         'peak_hour': to_datetime(H.hour[np.argmax(np.where(good, H.count, -1))]).strftime('%Y-%m-%d %H:00'),
         'peak_count': int(np.max(np.where(good, H.count, 0))),
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Meteor rates over time and the showers in them (from the logged echoes alone, not the model)
+# ---------------------------------------------------------------------------------------------------------------
+def _shower_windows(s):
+    """Half-widths in degrees of solar longitude: core (a clear match) and outer (a possible match)."""
+    b = max(s[6], 1e-3)
+    return max(1.5, min(0.5 / b, 5.0)), max(2.5, min(1.0 / b, 10.0))
+
+
+def match_shower(lam):
+    """The shower most likely active at solar longitude lam: (code, name, 'yes'|'possible', offset deg) or None."""
+    g = _sib('ms_geometry')
+    best = None
+    for s in g.SHOWERS:
+        dl = ((lam - s[4]) + 540.0) % 360.0 - 180.0
+        core, outer = _shower_windows(s)
+        if abs(dl) <= outer:
+            a = s[5] * 10 ** (-s[6] * abs(dl))
+            if best is None or a > best[0]:
+                best = (a, s[0], s[1], 'yes' if abs(dl) <= core else 'possible', round(float(dl), 1))
+    return best[1:] if best else None
+
+
+def rate_analysis(H, min_hours=12, half_window=10, sig_min=5.0):
+    """Daily meteor rate (echoes per receiver-on hour, interference removed), the sporadic background (running
+    median over +-half_window days), the significance of each day above it (Poisson), the peaks found and the shower
+    each belongs to, and a table of every shower in every year the logs cover."""
+    g = _sib('ms_geometry')
+    good = H.on & ~H.rfi
+    day = H.hour // 24
+    d0 = int(day[0])
+    nd = int(day[-1]) - d0 + 1
+    di = (day - d0).astype(int)
+    cnt = np.bincount(di, weights=np.where(good, H.count, 0), minlength=nd)
+    hrs = np.bincount(di, weights=good.astype(float), minlength=nd)
+    ok = hrs >= min_hours
+    rate = np.where(ok, cnt / np.maximum(hrs, 1), np.nan)
+    bg = np.full(nd, np.nan)
+    for i in range(nd):
+        w = rate[max(0, i - half_window):i + half_window + 1]
+        w = w[~np.isnan(w)]
+        if len(w) >= 7:
+            bg[i] = np.median(w)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        sig = np.where(ok, (cnt - bg * hrs) / np.sqrt(np.maximum(bg * hrs, 1.0)), np.nan)
+    jd = JD_EPOCH + np.arange(d0, d0 + nd) + 0.5
+    lam = g.solar_longitude(jd)
+    dates = [to_datetime((d0 + i) * 24) for i in range(nd)]
+    # peaks: runs of significant days, each matched to a shower by solar longitude
+    hot = np.nan_to_num(sig) >= sig_min
+    hot &= np.nan_to_num(rate / bg) >= 1.5
+    events, i = [], 0
+    while i < nd:
+        if not hot[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < nd and (hot[j + 1] or (j + 2 < nd and hot[j + 2])):
+            j += 1
+        k = i + int(np.nanargmax(np.where(hot[i:j + 1], sig[i:j + 1], -1)))
+        m = match_shower(float(lam[k]))
+        events.append({'day': k, 'date': dates[k].strftime('%Y-%m-%d'), 'days': int(j - i + 1),
+                       'rate': round(float(rate[k]), 2), 'bg': round(float(bg[k]), 2),
+                       'factor': round(float(rate[k] / bg[k]), 2), 'sig': round(float(sig[k]), 1),
+                       'lam': round(float(lam[k]), 1), 'hours': int(hrs[k]),
+                       'code': m[0] if m else None, 'name': m[1] if m else 'unidentified',
+                       'match': m[2] if m else None})
+        i = j + 1
+    # every shower, every year: the best day within the core window
+    table = []
+    for s in g.SHOWERS:
+        core, _ = _shower_windows(s)
+        dl = ((lam - s[4]) + 540.0) % 360.0 - 180.0
+        years = sorted(set(d.year for d in dates))
+        for y in years:
+            sel = np.array([dates[k].year == y for k in range(nd)]) & (np.abs(dl) <= core)
+            if not sel.any():
+                continue
+            cov = sel & ok & np.isfinite(bg) & (np.nan_to_num(bg) > 0)
+            row = {'code': s[0], 'name': s[1], 'year': y, 'daytime': bool(s[7]),
+                   'peak_date': dates[int(np.flatnonzero(sel)[np.argmin(np.abs(dl[sel]))])].strftime('%Y-%m-%d')}
+            if not cov.any():
+                row.update({'verdict': 'no data'})
+            else:
+                k = int(np.flatnonzero(cov)[np.nanargmax(np.where(cov, sig, -np.inf)[cov])])
+                ex = float(np.nansum((cnt - bg * hrs)[cov]))
+                f = float(rate[k] / bg[k]) if bg[k] > 0 else float('nan')
+                v = 'detected' if sig[k] >= 5 and f >= 1.5 else 'weak' if sig[k] >= 3 else 'not seen'
+                row.update({'best_date': dates[k].strftime('%Y-%m-%d'), 'rate': round(float(rate[k]), 2),
+                            'bg': round(float(bg[k]), 2), 'factor': round(f, 2), 'sig': round(float(sig[k]), 1),
+                            'excess': int(round(ex)), 'verdict': v})
+            table.append(row)
+    return {'d0': d0, 'rate': rate, 'bg': bg, 'hours': hrs, 'count': cnt, 'sig': sig, 'lam': lam,
+            'dates': dates, 'events': events, 'table': table}

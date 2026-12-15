@@ -11,7 +11,7 @@ options:
     gen_linking: dynamic
     generate_options: qt_gui
     hier_block_src_path: '.:'
-    id: Meteor_Scatter_Studio_143MHz_V1_1
+    id: Meteor_Scatter_Studio_143MHz_V1_2
     max_nouts: '0'
     output_language: python
     placement: (0,0)
@@ -22,7 +22,7 @@ options:
     run_options: prompt
     sizing_mode: fixed
     thread_safe_setters: ''
-    title: 143MHz Meteor Scatter Studio V1.1 BETA (151226)
+    title: 143MHz Meteor Scatter Studio V1.2 BETA (151226)
     window_size: (1400,900)
   states:
     bus_sink: false
@@ -39,13 +39,13 @@ blocks:
   parameters:
     alias: ''
     note: |
-      =====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====
+      =====  143MHZ METEOR SCATTER STUDIO  V1.2 BETA (151226)  =====
       GRAVES (143.050 MHz) meteor echoes from the Spectrum Lab logs, the forward-scatter geometry of every hour,
       a physics model and a neural network of the meteor rate, and an interactive 3D model in the web browser.
       Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic).
 
-      THE FLOWGRAPH: no receiver - the program works on the log files. The window (tabs Run, Results, Geometry,
-      Offline bundle, About) is built by the snippet ms_finish from the modules ms_core (the calculations), ms_gui (the
+      THE FLOWGRAPH: no receiver - the program works on the log files. The window (tabs Run, Results, Meteor rates,
+      Geometry, Offline bundle, About) is built by the snippet ms_finish from the modules ms_core (the calculations), ms_gui (the
       window), ms_viewer_html (the 3D page and its libraries) and ms_manual. The fast routines are in C++
       (native/meteor_core.dll beside this file); numpy is used when it is missing.
       A tiny stream (ms_idle_src -> ms_idle_sink) gives the scheduler something to run; it does nothing.
@@ -54,6 +54,8 @@ blocks:
       any kind. Use it at your own risk. Please report problems and ideas to contact@astronomy.me.uk.
 
       VERSION HISTORY
+        V1.2  15 Dec 2026  Meteor rates over time: the daily rate against the sporadic background, peaks
+                          matched to showers, every shower in every year; a Meteor rates tab and a Year by year 3D view.
         V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;
                           the clock check now fits summer and winter separately.
         V1.0  15 Dec 2026  First version.
@@ -71,7 +73,7 @@ blocks:
   id: variable
   parameters:
     alias: ''
-    value: '''V1.1 BETA'''
+    value: '''V1.2 BETA'''
     comment: ''
   states:
     bus_sink: false
@@ -710,6 +712,102 @@ blocks:
           }
 
 
+      # ---------------------------------------------------------------------------------------------------------------
+      # Meteor rates over time and the showers in them (from the logged echoes alone, not the model)
+      # ---------------------------------------------------------------------------------------------------------------
+      def _shower_windows(s):
+          """Half-widths in degrees of solar longitude: core (a clear match) and outer (a possible match)."""
+          b = max(s[6], 1e-3)
+          return max(1.5, min(0.5 / b, 5.0)), max(2.5, min(1.0 / b, 10.0))
+
+
+      def match_shower(lam):
+          """The shower most likely active at solar longitude lam: (code, name, 'yes'|'possible', offset deg) or None."""
+          g = _sib('ms_geometry')
+          best = None
+          for s in g.SHOWERS:
+              dl = ((lam - s[4]) + 540.0) % 360.0 - 180.0
+              core, outer = _shower_windows(s)
+              if abs(dl) <= outer:
+                  a = s[5] * 10 ** (-s[6] * abs(dl))
+                  if best is None or a > best[0]:
+                      best = (a, s[0], s[1], 'yes' if abs(dl) <= core else 'possible', round(float(dl), 1))
+          return best[1:] if best else None
+
+
+      def rate_analysis(H, min_hours=12, half_window=10, sig_min=5.0):
+          """Daily meteor rate (echoes per receiver-on hour, interference removed), the sporadic background (running
+          median over +-half_window days), the significance of each day above it (Poisson), the peaks found and the shower
+          each belongs to, and a table of every shower in every year the logs cover."""
+          g = _sib('ms_geometry')
+          good = H.on & ~H.rfi
+          day = H.hour // 24
+          d0 = int(day[0])
+          nd = int(day[-1]) - d0 + 1
+          di = (day - d0).astype(int)
+          cnt = np.bincount(di, weights=np.where(good, H.count, 0), minlength=nd)
+          hrs = np.bincount(di, weights=good.astype(float), minlength=nd)
+          ok = hrs >= min_hours
+          rate = np.where(ok, cnt / np.maximum(hrs, 1), np.nan)
+          bg = np.full(nd, np.nan)
+          for i in range(nd):
+              w = rate[max(0, i - half_window):i + half_window + 1]
+              w = w[~np.isnan(w)]
+              if len(w) >= 7:
+                  bg[i] = np.median(w)
+          with np.errstate(invalid='ignore', divide='ignore'):
+              sig = np.where(ok, (cnt - bg * hrs) / np.sqrt(np.maximum(bg * hrs, 1.0)), np.nan)
+          jd = JD_EPOCH + np.arange(d0, d0 + nd) + 0.5
+          lam = g.solar_longitude(jd)
+          dates = [to_datetime((d0 + i) * 24) for i in range(nd)]
+          # peaks: runs of significant days, each matched to a shower by solar longitude
+          hot = np.nan_to_num(sig) >= sig_min
+          hot &= np.nan_to_num(rate / bg) >= 1.5
+          events, i = [], 0
+          while i < nd:
+              if not hot[i]:
+                  i += 1
+                  continue
+              j = i
+              while j + 1 < nd and (hot[j + 1] or (j + 2 < nd and hot[j + 2])):
+                  j += 1
+              k = i + int(np.nanargmax(np.where(hot[i:j + 1], sig[i:j + 1], -1)))
+              m = match_shower(float(lam[k]))
+              events.append({'day': k, 'date': dates[k].strftime('%Y-%m-%d'), 'days': int(j - i + 1),
+                             'rate': round(float(rate[k]), 2), 'bg': round(float(bg[k]), 2),
+                             'factor': round(float(rate[k] / bg[k]), 2), 'sig': round(float(sig[k]), 1),
+                             'lam': round(float(lam[k]), 1), 'hours': int(hrs[k]),
+                             'code': m[0] if m else None, 'name': m[1] if m else 'unidentified',
+                             'match': m[2] if m else None})
+              i = j + 1
+          # every shower, every year: the best day within the core window
+          table = []
+          for s in g.SHOWERS:
+              core, _ = _shower_windows(s)
+              dl = ((lam - s[4]) + 540.0) % 360.0 - 180.0
+              years = sorted(set(d.year for d in dates))
+              for y in years:
+                  sel = np.array([dates[k].year == y for k in range(nd)]) & (np.abs(dl) <= core)
+                  if not sel.any():
+                      continue
+                  cov = sel & ok & np.isfinite(bg) & (np.nan_to_num(bg) > 0)
+                  row = {'code': s[0], 'name': s[1], 'year': y, 'daytime': bool(s[7]),
+                         'peak_date': dates[int(np.flatnonzero(sel)[np.argmin(np.abs(dl[sel]))])].strftime('%Y-%m-%d')}
+                  if not cov.any():
+                      row.update({'verdict': 'no data'})
+                  else:
+                      k = int(np.flatnonzero(cov)[np.nanargmax(np.where(cov, sig, -np.inf)[cov])])
+                      ex = float(np.nansum((cnt - bg * hrs)[cov]))
+                      f = float(rate[k] / bg[k]) if bg[k] > 0 else float('nan')
+                      v = 'detected' if sig[k] >= 5 and f >= 1.5 else 'weak' if sig[k] >= 3 else 'not seen'
+                      row.update({'best_date': dates[k].strftime('%Y-%m-%d'), 'rate': round(float(rate[k]), 2),
+                                  'bg': round(float(bg[k]), 2), 'factor': round(f, 2), 'sig': round(float(sig[k]), 1),
+                                  'excess': int(round(ex)), 'verdict': v})
+                  table.append(row)
+          return {'d0': d0, 'rate': rate, 'bg': bg, 'hours': hrs, 'count': cnt, 'sig': sig, 'lam': lam,
+                  'dates': dates, 'events': events, 'table': table}
+
+
       # ============================== ms_network ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
@@ -1022,7 +1120,7 @@ blocks:
       }
       STATION = 'Lichfield Radio Observatory'
       RECEIVER = '143.050 MHz Moxon, Spectrum Lab'
-      CREDIT = ('143MHz Meteor Scatter Studio V1.1 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
+      CREDIT = ('143MHz Meteor Scatter Studio V1.2 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
                 '(Anthropic). Free software, GNU AGPL-3.0. Coastlines are approximate; shower radiants and activity from the '
                 'IMO working list (about); station position approximate.')
       # Coastlines (lon, lat), simplified by hand: Great Britain, Ireland, the coast from Spain to Denmark, the
@@ -1058,6 +1156,13 @@ blocks:
                 ('Lyon', 45.76, 4.84), ('Nantes', 47.22, -1.55), ('Manchester', 53.48, -2.24)]
 
 
+      def rates_json(A):
+          """The rate analysis (ms_logs.rate_analysis) for the page: daily arrays rounded, NaN as null."""
+          r = lambda a, n: [None if not np.isfinite(x) else round(float(x), n) for x in a]
+          return {'d0': A['d0'], 'rate': r(A['rate'], 2), 'bg': r(A['bg'], 2), 'sig': r(A['sig'], 1),
+                  'hours': [int(x) for x in A['hours']], 'lam': r(A['lam'], 1), 'events': A['events'], 'table': A['table']}
+
+
       def find_peaks(H, min_ratio=1.8):
           """The best clean hour near each shower's peak in each year of the logs, where it beats the usual rate."""
           g, L = _sib('ms_geometry'), _sib('ms_logs')
@@ -1084,7 +1189,7 @@ blocks:
           return out
 
 
-      def build_data(ev, H, R, names, model, offsets=None, clock=None):
+      def build_data(ev, H, R, names, model, offsets=None, clock=None, rates=None):
           """Everything the page needs, as one dict."""
           g, L, N = _sib('ms_geometry'), _sib('ms_logs'), _sib('ms_network')
           phys, nn, contrib = N.predict(model, H, R)
@@ -1118,6 +1223,7 @@ blocks:
                      'dur': np.round(ev.dur * 10).astype(int).tolist(),
                      'df': np.round(ev.f - base).astype(int).tolist()},
               'peaks': find_peaks(H),
+              'rates': rates_json(rates if rates is not None else L.rate_analysis(H)),
               'rel': {'apex': np.round(contrib[:, [names.index('NA'), names.index('SA')]].sum(1), 2).tolist(),
                       'helion': np.round(contrib[:, [names.index('HE'), names.index('AH')]].sum(1), 2).tolist(),
                       'noise': np.round(H.noise_db, 1).tolist()},
@@ -1242,6 +1348,13 @@ blocks:
           S = L.summary(ev, H)
           progress('%d echoes, %s to %s; receiver on %d of %d hours; %d interference hours (%d false echoes) removed'
                    % (S['events'], S['first'], S['last'], S['hours_on'], S['hours_span'], S['hours_rfi'], S['events_rfi']))
+          rates = L.rate_analysis(H)
+          ident = [e for e in rates['events'] if e['code']]
+          progress('Meteor rates: %d significant peaks above the sporadic background, %d of them matched to showers'
+                   % (len(rates['events']), len(ident)))
+          for e in sorted(rates['events'], key=lambda e: -e['sig'])[:8]:
+              progress('  %s  %5.1f echoes/h (x%.1f background, %.0f sigma)  %s%s' % (e['date'], e['rate'], e['factor'], e['sig'],
+                       e['name'], ' (possible)' if e['match'] == 'possible' else ''))
           R, names = N.responses(H, None, progress)
           offsets = N.time_offset_check(H, None, progress) if check_offset else None
           if offsets:
@@ -1258,15 +1371,17 @@ blocks:
           res = Result()
           res.events, res.hours, res.R, res.names, res.model, res.summary, res.offsets = ev, H, R, names, model, S, offsets
           res.model_path = model_path
+          res.rates = rates
           rep = {'summary': S, 'metrics': model['metrics'], 'log_clock': clock, 'time_offset_deviance': offsets,
                  'clock_check': N.offset_verdict(offsets)[2] if offsets else None,
+                 'rate_peaks': rates['events'], 'shower_table': rates['table'],
                  'physics_weights': dict(zip(names, model['w_physics'])), 'noise_gamma_per_dB': model.get('noise_gamma'),
                  'engine': nat.status(), 'seconds': round(time.time() - t0, 1)}
           with open(os.path.join(out_dir, 'meteor_model_report.json'), 'w', encoding='utf-8') as fh:
               json.dump(rep, fh, indent=1, default=str)
           res.report = rep
           if viewer:
-              data = V.build_data(ev, H, R, names, model, offsets, clock)
+              data = V.build_data(ev, H, R, names, model, offsets, clock, rates)
               res.peaks = data['peaks']
               res.viewer, missing = V.write_viewer(os.path.join(out_dir, '3D_model'), data, html=html, progress=progress, libs=libs)
               if missing:
@@ -1480,6 +1595,7 @@ blocks:
               self.tabs = QtWidgets.QTabWidget()
               self.tabs.addTab(self._tab_run(), 'Run')
               self.tabs.addTab(self._tab_results(), 'Results')
+              self.tabs.addTab(self._tab_rates(), 'Meteor rates')
               self.tabs.addTab(self._tab_geometry(), 'Geometry')
               self.tabs.addTab(self._tab_bundle(), 'Offline bundle')
               self.tabs.addTab(self._tab_about(), 'About')
@@ -1623,6 +1739,65 @@ blocks:
               else:
                   self._append('No 3D model yet: press Run the model first.')
 
+          # ------------------------------------------------------------------------------------------------- Meteor rates
+          def _tab_rates(self):
+              w = QtWidgets.QWidget()
+              v = QtWidgets.QVBoxLayout(w)
+              self.fig_m, self.can_m = _canvas()
+              v.addWidget(self.can_m, 1)
+              self.txt_m = QtWidgets.QPlainTextEdit()
+              self.txt_m.setReadOnly(True)
+              self.txt_m.setMaximumHeight(210)
+              self.txt_m.setFont(QtGui.QFont('Consolas', 9))
+              v.addWidget(self.txt_m)
+              return w
+
+          def _draw_rates(self):
+              A = getattr(self.res, 'rates', None)
+              if A is None:
+                  return
+              fig = self.fig_m
+              fig.clear()
+              ax = fig.add_subplot(1, 1, 1)
+              x = A['dates']
+              rate, bg = A['rate'], A['bg']
+              with np.errstate(invalid='ignore', divide='ignore'):
+                  f = np.nan_to_num(rate / bg, nan=1.0)
+              ax.scatter(x, rate, s=6 + 10 * (f > 1.5), c=np.clip((f - 1) / 3, 0, 1), cmap='hot', vmin=-0.3, vmax=1.1,
+                         linewidths=0)
+              ax.plot([], [], 'o', color='#ff9a4a', ms=4, label='daily rate (brighter = further above background)')
+              ax.plot(x, bg, color='#7fc4ff', lw=1.2, label='sporadic background (21-day median)')
+              last = None
+              lift = 0
+              for e in A['events']:
+                  d = x[e['day']]
+                  lift = lift + 1 if last is not None and (d - last).days < 25 else 0
+                  last = d
+                  lab = (e['code'] + ('?' if e['match'] == 'possible' else '')) if e['code'] else '?'
+                  ax.annotate(lab, (d, e['rate']), xytext=(0, 8 + 11 * lift), textcoords='offset points', ha='center',
+                              fontsize=7, color='#ffd9a8' if e['code'] else '#9fb0c8',
+                              arrowprops=dict(arrowstyle='-', color='#ffd9a866', lw=0.6))
+              ax.set_ylabel('echoes per hour')
+              ax.set_title('Daily meteor rate at Lichfield, with the shower matched to each peak', color='#eef2f8', fontsize=10)
+              ax.legend(fontsize=8, facecolor='#121a2e', labelcolor='#eef2f8', loc='upper center')
+              _style_ax(ax)
+              fig.tight_layout()
+              self.can_m.draw()
+              lines = ['Peaks (at least 5 sigma and 1.5x the sporadic background):',
+                       '  %-10s %5s %7s %6s %6s  %s' % ('date', 'days', 'per h', 'x bg', 'sigma', 'shower')]
+              for e in A['events']:
+                  lines.append('  %-10s %5d %7.1f %6.1f %6.0f  %s%s' % (e['date'], e['days'], e['rate'], e['factor'], e['sig'],
+                               e['name'], ' (possible)' if e['match'] == 'possible' else ''))
+              lines += ['', 'Every shower, every year (best day in its active window):',
+                        '  %-26s %4s %-10s %7s %6s %6s  %s' % ('shower', 'year', 'best day', 'per h', 'x bg', 'sigma', 'verdict')]
+              for t in A['table']:
+                  if t['verdict'] == 'no data':
+                      lines.append('  %-26s %4d %-10s %7s %6s %6s  %s' % (t['name'], t['year'], t['peak_date'], '-', '-', '-', 'no data'))
+                  else:
+                      lines.append('  %-26s %4d %-10s %7.1f %6.1f %6.0f  %s' % (t['name'], t['year'], t['best_date'], t['rate'],
+                                   t['factor'], t['sig'], t['verdict']))
+              self.txt_m.setPlainText('\n'.join(lines))
+
           # ------------------------------------------------------------------------------------------------------ Results
           def _tab_results(self):
               w = QtWidgets.QWidget()
@@ -1677,6 +1852,7 @@ blocks:
               _style_ax(ax3)
               fig.tight_layout()
               self.can_r.draw()
+              self._draw_rates()
               self.txt_r.setPlainText(json.dumps({'summary': r.summary, 'metrics': model['metrics'],
                                                   'time_offset_deviance': r.offsets, 'peaks': getattr(r, 'peaks', [])},
                                                  indent=1, default=str))
@@ -1821,232 +1997,263 @@ blocks:
       _THIS = 'ms_viewer_html'
 
       _PAGE = """
-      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
-      Q9yjk="""
+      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"""
 
       _LIBS = {
           'three.min.js': """
@@ -3957,7 +4164,7 @@ blocks:
       # SPDX-License-Identifier: AGPL-3.0-only
       """143MHz Meteor Scatter Studio - ms_manual - the manual (About tab)."""
       _THIS = 'ms_manual'
-      TEXT = '=====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====\nRadio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed\nneural network. Made for Lichfield Radio Observatory\'s 143.050 MHz Moxon and the Spectrum Lab meteor logger.\nAndrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.\n\nWHAT IT DOES\n  * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per\n    echo: date, time, number, peak signal, noise, SNR, peak audio frequency, duration - and hourly_log_YYYYMM.csv,\n    used as the record of when the receiver was on).\n  * Finds interference: hours with many more \'echoes\' than usual for that time of day, spread over hundreds of Hz\n    of audio frequency and with SNR just at the trigger level. Meteor echoes from GRAVES all return within a few\n    tens of Hz of the carrier, so shower peaks are kept.\n  * Works out the forward-scatter geometry for every hour: a trail at about 100 km reflects GRAVES into the Moxon\n    only where it is perpendicular to the bisector of the directions to the two stations. For each radiant this\n    gives a band over the meteor layer, weighted by the Moxon pattern, GRAVES gain, ranges and the flux through\n    the layer. Summed, it is the station\'s response to that radiant at that moment. This runs in C++\n    (meteor_core.dll), or numpy when the DLL is missing - the two agree to 1e-13.\n  * Sources: the six sporadic sources (helion, antihelion, north and south apex, north and south toroidal) and 14\n    showers (Quadrantids, Lyrids, eta Aquariids, Daytime Arietids, Daytime zeta Perseids, Southern delta\n    Aquariids, Perseids, Daytime Sextantids, Draconids, Orionids, Northern Taurids, Leonids, Geminids, Ursids).\n  * Physics model: rate = exp(gamma x (noise - typical noise)) x sum of w x response, fitted by Poisson maximum\n    likelihood. The weights w say how strongly each source is seen at your station; gamma how the echo count falls\n    as the receiver noise rises (the station\'s sensitivity).\n  * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,\n    weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a\n    correction on top of the physics from the source responses, the noise level and the time of day.\n  * Converts the logged times to UTC. Spectrum Lab writes the PC clock, which at LRO is UK local time (GMT in\n    winter, BST in summer); choose \'UTC all year\' in the Run tab if your PC clock runs on UTC. A clock check\n    fits summer and winter separately: they should be best at the same time shift; if summer is best about an\n    hour earlier, the logs are on summer time and the setting is wrong.\n  * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:\n      Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where\n                     reflections are possible this hour, the radiants as arrows, reflection paths and a replay of\n                     the logged echoes (placed where the geometry allows - one station cannot fix where a single\n                     echo was). Time slider, play, jump to shower peaks, Moxon bearing, layer height.\n      Two years      a landscape of echoes per hour: date along, hour of day across - observed, network,\n                     physics or observed minus network.\n      Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.\n      Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver\n                     noise; month x hour of day; the SNR - duration distribution.\n    Below the 3D view: daily echoes against the model, the average day by season, where your echoes come from\n    and how well the model predicts on months it never saw.\n\nTHE WINDOW\n  Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver\n               position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.\n               Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).\n  Results      daily echoes against the models, the average day by season, the share of each source.\n  Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.\n  Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge\n               Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,\n               so the other computer needs no internet.\n  About        this manual.\n\nTHREE VERSIONS (the same program)\n  143MHz_Meteor_Scatter_Studio_V1.1_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.1.grc in GNU Radio Companion (3.10+)\n  143MHz_Meteor_Scatter_Studio_V1.1_small_blocks_GRC/  the same, its code split into small blocks (one per job)\n  143MHz_Meteor_Scatter_Studio_Standalone_V1.1/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...\n  GNU Radio versions: training needs PyTorch in GNU Radio\'s Python (python -m pip install torch --index-url\n  https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.\n\nTHE C++ LIBRARY\n  cpp/meteor_core.cpp: the geometry grid, the specular map, the hourly response of every radiant (threaded), solar\n  longitude and sidereal time, hourly event statistics and the network\'s forward pass. native/meteor_core.dll is\n  built with MSVC (cpp/build_windows.bat); cpp/build_linux.sh builds libmeteor_core.so. The program looks for it in\n  native/ beside itself, or in the folder named by METEOR_CORE_DIR.\n\nTHE COMMAND LINE\n  python python/ms_pipeline.py "<log folder>" "<output folder>" [--model saved.msnn]\n  python python/ms_bundle.py "<bundle folder>" "<output folder>" [--torch]\n\nASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)\n  GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES\n  (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction\n  (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,\n  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are converted to UTC (see \'Log times\').\n\nWHAT THE RESULTS MEAN\n  Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces\n  daily totals well on months it never saw; the network adds hourly detail but learns the station\'s own history\n  too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.\n  The model\'s shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the\n  observed rising above the model - the \'Observed minus network\' landscape shows these.\n\nPERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.\nFeedback: contact@astronomy.me.uk\n'
+      TEXT = '=====  143MHZ METEOR SCATTER STUDIO  V1.2 BETA (151226)  =====\nRadio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed\nneural network. Made for Lichfield Radio Observatory\'s 143.050 MHz Moxon and the Spectrum Lab meteor logger.\nAndrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.\n\nWHAT IT DOES\n  * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per\n    echo: date, time, number, peak signal, noise, SNR, peak audio frequency, duration - and hourly_log_YYYYMM.csv,\n    used as the record of when the receiver was on).\n  * Finds interference: hours with many more \'echoes\' than usual for that time of day, spread over hundreds of Hz\n    of audio frequency and with SNR just at the trigger level. Meteor echoes from GRAVES all return within a few\n    tens of Hz of the carrier, so shower peaks are kept.\n  * Works out the forward-scatter geometry for every hour: a trail at about 100 km reflects GRAVES into the Moxon\n    only where it is perpendicular to the bisector of the directions to the two stations. For each radiant this\n    gives a band over the meteor layer, weighted by the Moxon pattern, GRAVES gain, ranges and the flux through\n    the layer. Summed, it is the station\'s response to that radiant at that moment. This runs in C++\n    (meteor_core.dll), or numpy when the DLL is missing - the two agree to 1e-13.\n  * Sources: the six sporadic sources (helion, antihelion, north and south apex, north and south toroidal) and 14\n    showers (Quadrantids, Lyrids, eta Aquariids, Daytime Arietids, Daytime zeta Perseids, Southern delta\n    Aquariids, Perseids, Daytime Sextantids, Draconids, Orionids, Northern Taurids, Leonids, Geminids, Ursids).\n  * Physics model: rate = exp(gamma x (noise - typical noise)) x sum of w x response, fitted by Poisson maximum\n    likelihood. The weights w say how strongly each source is seen at your station; gamma how the echo count falls\n    as the receiver noise rises (the station\'s sensitivity).\n  * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,\n    weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a\n    correction on top of the physics from the source responses, the noise level and the time of day.\n  * Converts the logged times to UTC. Spectrum Lab writes the PC clock, which at LRO is UK local time (GMT in\n    winter, BST in summer); choose \'UTC all year\' in the Run tab if your PC clock runs on UTC. A clock check\n    fits summer and winter separately: they should be best at the same time shift; if summer is best about an\n    hour earlier, the logs are on summer time and the setting is wrong.\n  * Meteor rates over time, from the logs alone (no model): the daily rate (echoes per receiver-on hour,\n    interference removed, days with at least 12 hours), the sporadic background (a 21-day running median), the\n    days standing at least 5 sigma and 1.5 times above it, each matched to the shower active on that date (by\n    solar longitude: \'possible\' when it is on the edge of the shower\'s window), and every shower in every year\n    graded detected / weak / not seen.\n  * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:\n      Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where\n                     reflections are possible this hour, the radiants as arrows, reflection paths and a replay of\n                     the logged echoes (placed where the geometry allows - one station cannot fix where a single\n                     echo was). Time slider, play, jump to shower peaks, Moxon bearing, layer height.\n      Two years      a landscape of echoes per hour: date along, hour of day across - observed, network,\n                     physics or observed minus network.\n      Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.\n      Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver\n                     noise; month x hour of day; the SNR - duration distribution.\n      Year by year   each calendar year of daily rates as a ribbon, side by side, so the showers line up; the\n                     peaks are labelled with the shower each matches.\n    Below the 3D view: meteor rates over time with every peak labelled, every shower in every year, daily echoes against the model, the average day by season, where your echoes come from\n    and how well the model predicts on months it never saw.\n\nTHE WINDOW\n  Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver\n               position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.\n               Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).\n  Results      daily echoes against the models, the average day by season, the share of each source.\n  Meteor rates the daily rate against the sporadic background with the shower matched to each peak, and the\n               list of peaks and of every shower in every year.\n  Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.\n  Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge\n               Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,\n               so the other computer needs no internet.\n  About        this manual.\n\nTHREE VERSIONS (the same program)\n  143MHz_Meteor_Scatter_Studio_V1.2_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.2.grc in GNU Radio Companion (3.10+)\n  143MHz_Meteor_Scatter_Studio_V1.2_small_blocks_GRC/  the same, its code split into small blocks (one per job)\n  143MHz_Meteor_Scatter_Studio_Standalone_V1.2/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...\n  GNU Radio versions: training needs PyTorch in GNU Radio\'s Python (python -m pip install torch --index-url\n  https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.\n\nTHE C++ LIBRARY\n  cpp/meteor_core.cpp: the geometry grid, the specular map, the hourly response of every radiant (threaded), solar\n  longitude and sidereal time, hourly event statistics and the network\'s forward pass. native/meteor_core.dll is\n  built with MSVC (cpp/build_windows.bat); cpp/build_linux.sh builds libmeteor_core.so. The program looks for it in\n  native/ beside itself, or in the folder named by METEOR_CORE_DIR.\n\nTHE COMMAND LINE\n  python python/ms_pipeline.py "<log folder>" "<output folder>" [--model saved.msnn]\n  python python/ms_bundle.py "<bundle folder>" "<output folder>" [--torch]\n\nASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)\n  GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES\n  (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction\n  (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,\n  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are converted to UTC (see \'Log times\').\n\nWHAT THE RESULTS MEAN\n  Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces\n  daily totals well on months it never saw; the network adds hourly detail but learns the station\'s own history\n  too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.\n  The model\'s shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the\n  observed rising above the model - the \'Observed minus network\' landscape shows these.\n  Meteor rates: the matching is by date only. A peak marked ? matches no shower in the list (it may be a minor\n  shower, interference that got through, or chance); a match is a likely shower, not a proof.\n\nPERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.\nFeedback: contact@astronomy.me.uk\n'
     comment: The manual.
   states:
     bus_sink: false

@@ -53,6 +53,7 @@ class App(object):
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.addTab(self._tab_run(), 'Run')
         self.tabs.addTab(self._tab_results(), 'Results')
+        self.tabs.addTab(self._tab_rates(), 'Meteor rates')
         self.tabs.addTab(self._tab_geometry(), 'Geometry')
         self.tabs.addTab(self._tab_bundle(), 'Offline bundle')
         self.tabs.addTab(self._tab_about(), 'About')
@@ -196,6 +197,65 @@ class App(object):
         else:
             self._append('No 3D model yet: press Run the model first.')
 
+    # ------------------------------------------------------------------------------------------------- Meteor rates
+    def _tab_rates(self):
+        w = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(w)
+        self.fig_m, self.can_m = _canvas()
+        v.addWidget(self.can_m, 1)
+        self.txt_m = QtWidgets.QPlainTextEdit()
+        self.txt_m.setReadOnly(True)
+        self.txt_m.setMaximumHeight(210)
+        self.txt_m.setFont(QtGui.QFont('Consolas', 9))
+        v.addWidget(self.txt_m)
+        return w
+
+    def _draw_rates(self):
+        A = getattr(self.res, 'rates', None)
+        if A is None:
+            return
+        fig = self.fig_m
+        fig.clear()
+        ax = fig.add_subplot(1, 1, 1)
+        x = A['dates']
+        rate, bg = A['rate'], A['bg']
+        with np.errstate(invalid='ignore', divide='ignore'):
+            f = np.nan_to_num(rate / bg, nan=1.0)
+        ax.scatter(x, rate, s=6 + 10 * (f > 1.5), c=np.clip((f - 1) / 3, 0, 1), cmap='hot', vmin=-0.3, vmax=1.1,
+                   linewidths=0)
+        ax.plot([], [], 'o', color='#ff9a4a', ms=4, label='daily rate (brighter = further above background)')
+        ax.plot(x, bg, color='#7fc4ff', lw=1.2, label='sporadic background (21-day median)')
+        last = None
+        lift = 0
+        for e in A['events']:
+            d = x[e['day']]
+            lift = lift + 1 if last is not None and (d - last).days < 25 else 0
+            last = d
+            lab = (e['code'] + ('?' if e['match'] == 'possible' else '')) if e['code'] else '?'
+            ax.annotate(lab, (d, e['rate']), xytext=(0, 8 + 11 * lift), textcoords='offset points', ha='center',
+                        fontsize=7, color='#ffd9a8' if e['code'] else '#9fb0c8',
+                        arrowprops=dict(arrowstyle='-', color='#ffd9a866', lw=0.6))
+        ax.set_ylabel('echoes per hour')
+        ax.set_title('Daily meteor rate at Lichfield, with the shower matched to each peak', color='#eef2f8', fontsize=10)
+        ax.legend(fontsize=8, facecolor='#121a2e', labelcolor='#eef2f8', loc='upper center')
+        _style_ax(ax)
+        fig.tight_layout()
+        self.can_m.draw()
+        lines = ['Peaks (at least 5 sigma and 1.5x the sporadic background):',
+                 '  %-10s %5s %7s %6s %6s  %s' % ('date', 'days', 'per h', 'x bg', 'sigma', 'shower')]
+        for e in A['events']:
+            lines.append('  %-10s %5d %7.1f %6.1f %6.0f  %s%s' % (e['date'], e['days'], e['rate'], e['factor'], e['sig'],
+                         e['name'], ' (possible)' if e['match'] == 'possible' else ''))
+        lines += ['', 'Every shower, every year (best day in its active window):',
+                  '  %-26s %4s %-10s %7s %6s %6s  %s' % ('shower', 'year', 'best day', 'per h', 'x bg', 'sigma', 'verdict')]
+        for t in A['table']:
+            if t['verdict'] == 'no data':
+                lines.append('  %-26s %4d %-10s %7s %6s %6s  %s' % (t['name'], t['year'], t['peak_date'], '-', '-', '-', 'no data'))
+            else:
+                lines.append('  %-26s %4d %-10s %7.1f %6.1f %6.0f  %s' % (t['name'], t['year'], t['best_date'], t['rate'],
+                             t['factor'], t['sig'], t['verdict']))
+        self.txt_m.setPlainText('\n'.join(lines))
+
     # ------------------------------------------------------------------------------------------------------ Results
     def _tab_results(self):
         w = QtWidgets.QWidget()
@@ -250,6 +310,7 @@ class App(object):
         _style_ax(ax3)
         fig.tight_layout()
         self.can_r.draw()
+        self._draw_rates()
         self.txt_r.setPlainText(json.dumps({'summary': r.summary, 'metrics': model['metrics'],
                                             'time_offset_deviance': r.offsets, 'peaks': getattr(r, 'peaks', [])},
                                            indent=1, default=str))

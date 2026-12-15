@@ -1,4 +1,4 @@
-=====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====
+=====  143MHZ METEOR SCATTER STUDIO  V1.2 BETA (151226)  =====
 Radio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed
 neural network. Made for Lichfield Radio Observatory's 143.050 MHz Moxon and the Spectrum Lab meteor logger.
 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.
@@ -28,6 +28,11 @@ WHAT IT DOES
     winter, BST in summer); choose 'UTC all year' in the Run tab if your PC clock runs on UTC. A clock check
     fits summer and winter separately: they should be best at the same time shift; if summer is best about an
     hour earlier, the logs are on summer time and the setting is wrong.
+  * Meteor rates over time, from the logs alone (no model): the daily rate (echoes per receiver-on hour,
+    interference removed, days with at least 12 hours), the sporadic background (a 21-day running median), the
+    days standing at least 5 sigma and 1.5 times above it, each matched to the shower active on that date (by
+    solar longitude: 'possible' when it is on the edge of the shower's window), and every shower in every year
+    graded detected / weak / not seen.
   * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:
       Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where
                      reflections are possible this hour, the radiants as arrows, reflection paths and a replay of
@@ -38,7 +43,9 @@ WHAT IT DOES
       Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.
       Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver
                      noise; month x hour of day; the SNR - duration distribution.
-    Below the 3D view: daily echoes against the model, the average day by season, where your echoes come from
+      Year by year   each calendar year of daily rates as a ribbon, side by side, so the showers line up; the
+                     peaks are labelled with the shower each matches.
+    Below the 3D view: meteor rates over time with every peak labelled, every shower in every year, daily echoes against the model, the average day by season, where your echoes come from
     and how well the model predicts on months it never saw.
 
 THE WINDOW
@@ -46,6 +53,8 @@ THE WINDOW
                position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.
                Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).
   Results      daily echoes against the models, the average day by season, the share of each source.
+  Meteor rates the daily rate against the sporadic background with the shower matched to each peak, and the
+               list of peaks and of every shower in every year.
   Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.
   Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge
                Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,
@@ -53,9 +62,9 @@ THE WINDOW
   About        this manual.
 
 THREE VERSIONS (the same program)
-  143MHz_Meteor_Scatter_Studio_V1.1_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.1.grc in GNU Radio Companion (3.10+)
-  143MHz_Meteor_Scatter_Studio_V1.1_small_blocks_GRC/  the same, its code split into small blocks (one per job)
-  143MHz_Meteor_Scatter_Studio_Standalone_V1.1/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
+  143MHz_Meteor_Scatter_Studio_V1.2_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.2.grc in GNU Radio Companion (3.10+)
+  143MHz_Meteor_Scatter_Studio_V1.2_small_blocks_GRC/  the same, its code split into small blocks (one per job)
+  143MHz_Meteor_Scatter_Studio_Standalone_V1.2/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
   GNU Radio versions: training needs PyTorch in GNU Radio's Python (python -m pip install torch --index-url
   https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.
 
@@ -81,6 +90,8 @@ WHAT THE RESULTS MEAN
   too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.
   The model's shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the
   observed rising above the model - the 'Observed minus network' landscape shows these.
+  Meteor rates: the matching is by date only. A peak marked ? matches no shower in the list (it may be a minor
+  shower, interference that got through, or chance); a match is a likely shower, not a proof.
 
 PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
 Feedback: contact@astronomy.me.uk

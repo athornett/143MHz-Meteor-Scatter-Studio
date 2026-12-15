@@ -40,7 +40,7 @@ LIBS = {
 }
 STATION = 'Lichfield Radio Observatory'
 RECEIVER = '143.050 MHz Moxon, Spectrum Lab'
-CREDIT = ('143MHz Meteor Scatter Studio V1.1 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
+CREDIT = ('143MHz Meteor Scatter Studio V1.2 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
           '(Anthropic). Free software, GNU AGPL-3.0. Coastlines are approximate; shower radiants and activity from the '
           'IMO working list (about); station position approximate.')
 # Coastlines (lon, lat), simplified by hand: Great Britain, Ireland, the coast from Spain to Denmark, the
@@ -76,6 +76,13 @@ PLACES = [('London', 51.51, -0.13), ('Paris', 48.86, 2.35), ('Dijon', 47.32, 5.0
           ('Lyon', 45.76, 4.84), ('Nantes', 47.22, -1.55), ('Manchester', 53.48, -2.24)]
 
 
+def rates_json(A):
+    """The rate analysis (ms_logs.rate_analysis) for the page: daily arrays rounded, NaN as null."""
+    r = lambda a, n: [None if not np.isfinite(x) else round(float(x), n) for x in a]
+    return {'d0': A['d0'], 'rate': r(A['rate'], 2), 'bg': r(A['bg'], 2), 'sig': r(A['sig'], 1),
+            'hours': [int(x) for x in A['hours']], 'lam': r(A['lam'], 1), 'events': A['events'], 'table': A['table']}
+
+
 def find_peaks(H, min_ratio=1.8):
     """The best clean hour near each shower's peak in each year of the logs, where it beats the usual rate."""
     g, L = _sib('ms_geometry'), _sib('ms_logs')
@@ -102,7 +109,7 @@ def find_peaks(H, min_ratio=1.8):
     return out
 
 
-def build_data(ev, H, R, names, model, offsets=None, clock=None):
+def build_data(ev, H, R, names, model, offsets=None, clock=None, rates=None):
     """Everything the page needs, as one dict."""
     g, L, N = _sib('ms_geometry'), _sib('ms_logs'), _sib('ms_network')
     phys, nn, contrib = N.predict(model, H, R)
@@ -136,6 +143,7 @@ def build_data(ev, H, R, names, model, offsets=None, clock=None):
                'dur': np.round(ev.dur * 10).astype(int).tolist(),
                'df': np.round(ev.f - base).astype(int).tolist()},
         'peaks': find_peaks(H),
+        'rates': rates_json(rates if rates is not None else L.rate_analysis(H)),
         'rel': {'apex': np.round(contrib[:, [names.index('NA'), names.index('SA')]].sum(1), 2).tolist(),
                 'helion': np.round(contrib[:, [names.index('HE'), names.index('AH')]].sum(1), 2).tolist(),
                 'noise': np.round(H.noise_db, 1).tolist()},

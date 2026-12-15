@@ -7,14 +7,14 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(os.path.dirname(HERE), 'ref', '1420MHz_Neural_Studio_V1.1_Complete_141226')
 NS_SA = os.path.join(REF, '1420MHz_Neural_Studio_Standalone_V1.1')
-VER, DATE = 'V1.1', '151226'
+VER, DATE = 'V1.2', '151226'
 NAME = '143MHz_Meteor_Scatter_Studio'
 TITLE = '143MHz Meteor Scatter Studio'
 FULLVER = '%s BETA (%s)' % (VER, DATE)
 REL = '%s_%s_Complete_%s' % (NAME, VER, DATE)
 GRC = '%s_%s.grc' % (NAME, VER)
 GRC_S = '%s_%s_small_blocks.grc' % (NAME, VER)
-FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_1'
+FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_2'
 SMALL = ['ms_geometry', 'ms_native', 'ms_logs', 'ms_network', 'ms_viewer', 'ms_pipeline', 'ms_bundle']
 B = lambda n: open(os.path.join(HERE, 'blocks', n + '.py'), encoding='utf-8').read()
 
@@ -48,6 +48,11 @@ WHAT IT DOES
     winter, BST in summer); choose 'UTC all year' in the Run tab if your PC clock runs on UTC. A clock check
     fits summer and winter separately: they should be best at the same time shift; if summer is best about an
     hour earlier, the logs are on summer time and the setting is wrong.
+  * Meteor rates over time, from the logs alone (no model): the daily rate (echoes per receiver-on hour,
+    interference removed, days with at least 12 hours), the sporadic background (a 21-day running median), the
+    days standing at least 5 sigma and 1.5 times above it, each matched to the shower active on that date (by
+    solar longitude: 'possible' when it is on the edge of the shower's window), and every shower in every year
+    graded detected / weak / not seen.
   * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:
       Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where
                      reflections are possible this hour, the radiants as arrows, reflection paths and a replay of
@@ -58,7 +63,9 @@ WHAT IT DOES
       Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.
       Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver
                      noise; month x hour of day; the SNR - duration distribution.
-    Below the 3D view: daily echoes against the model, the average day by season, where your echoes come from
+      Year by year   each calendar year of daily rates as a ribbon, side by side, so the showers line up; the
+                     peaks are labelled with the shower each matches.
+    Below the 3D view: meteor rates over time with every peak labelled, every shower in every year, daily echoes against the model, the average day by season, where your echoes come from
     and how well the model predicts on months it never saw.
 
 THE WINDOW
@@ -66,6 +73,8 @@ THE WINDOW
                position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.
                Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).
   Results      daily echoes against the models, the average day by season, the share of each source.
+  Meteor rates the daily rate against the sporadic background with the shower matched to each peak, and the
+               list of peaks and of every shower in every year.
   Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.
   Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge
                Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,
@@ -101,6 +110,8 @@ WHAT THE RESULTS MEAN
   too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.
   The model's shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the
   observed rising above the model - the 'Observed minus network' landscape shows these.
+  Meteor rates: the matching is by date only. A peak marked ? matches no shower in the list (it may be a minor
+  shower, interference that got through, or chance); a match is a likely shower, not a proof.
 
 PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
 Feedback: contact@astronomy.me.uk
@@ -208,14 +219,14 @@ def note_text(small):
             'GRAVES (143.050 MHz) meteor echoes from the Spectrum Lab logs, the forward-scatter geometry of every hour,\n'
             'a physics model and a neural network of the meteor rate, and an interactive 3D model in the web browser.\n'
             'Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic).\n\n'
-            'THE FLOWGRAPH: no receiver - the program works on the log files. The window (tabs Run, Results, Geometry,\n'
-            'Offline bundle, About) is built by the snippet ms_finish from the modules %s, ms_gui (the\n'
+            'THE FLOWGRAPH: no receiver - the program works on the log files. The window (tabs Run, Results, Meteor rates,\n'
+            'Geometry, Offline bundle, About) is built by the snippet ms_finish from the modules %s, ms_gui (the\n'
             'window), ms_viewer_html (the 3D page and its libraries) and ms_manual. The fast routines are in C++\n'
             '(native/meteor_core.dll beside this file); numpy is used when it is missing.\n'
             'A tiny stream (ms_idle_src -> ms_idle_sink) gives the scheduler something to run; it does nothing.\n\n'
             'PERMANENT BETA. Amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of\n'
             'any kind. Use it at your own risk. Please report problems and ideas to contact@astronomy.me.uk.\n\n'
-            'VERSION HISTORY\n  V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;\n                    the clock check now fits summer and winter separately.\n  V1.0  15 Dec 2026  First version.\n'
+            'VERSION HISTORY\n  V1.2  15 Dec 2026  Meteor rates over time: the daily rate against the sporadic background, peaks\n                    matched to showers, every shower in every year; a Meteor rates tab and a Year by year 3D view.\n  V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;\n                    the clock check now fits summer and winter separately.\n  V1.0  15 Dec 2026  First version.\n'
             % (FULLVER, ' small blocks' if small else '', blocks))
 
 

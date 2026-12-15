@@ -52,6 +52,13 @@ def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=p
     S = L.summary(ev, H)
     progress('%d echoes, %s to %s; receiver on %d of %d hours; %d interference hours (%d false echoes) removed'
              % (S['events'], S['first'], S['last'], S['hours_on'], S['hours_span'], S['hours_rfi'], S['events_rfi']))
+    rates = L.rate_analysis(H)
+    ident = [e for e in rates['events'] if e['code']]
+    progress('Meteor rates: %d significant peaks above the sporadic background, %d of them matched to showers'
+             % (len(rates['events']), len(ident)))
+    for e in sorted(rates['events'], key=lambda e: -e['sig'])[:8]:
+        progress('  %s  %5.1f echoes/h (x%.1f background, %.0f sigma)  %s%s' % (e['date'], e['rate'], e['factor'], e['sig'],
+                 e['name'], ' (possible)' if e['match'] == 'possible' else ''))
     R, names = N.responses(H, None, progress)
     offsets = N.time_offset_check(H, None, progress) if check_offset else None
     if offsets:
@@ -68,15 +75,17 @@ def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=p
     res = Result()
     res.events, res.hours, res.R, res.names, res.model, res.summary, res.offsets = ev, H, R, names, model, S, offsets
     res.model_path = model_path
+    res.rates = rates
     rep = {'summary': S, 'metrics': model['metrics'], 'log_clock': clock, 'time_offset_deviance': offsets,
            'clock_check': N.offset_verdict(offsets)[2] if offsets else None,
+           'rate_peaks': rates['events'], 'shower_table': rates['table'],
            'physics_weights': dict(zip(names, model['w_physics'])), 'noise_gamma_per_dB': model.get('noise_gamma'),
            'engine': nat.status(), 'seconds': round(time.time() - t0, 1)}
     with open(os.path.join(out_dir, 'meteor_model_report.json'), 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1, default=str)
     res.report = rep
     if viewer:
-        data = V.build_data(ev, H, R, names, model, offsets, clock)
+        data = V.build_data(ev, H, R, names, model, offsets, clock, rates)
         res.peaks = data['peaks']
         res.viewer, missing = V.write_viewer(os.path.join(out_dir, '3D_model'), data, html=html, progress=progress, libs=libs)
         if missing:
