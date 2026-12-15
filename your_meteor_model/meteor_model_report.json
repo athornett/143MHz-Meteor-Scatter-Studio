@@ -1,0 +1,73 @@
+{
+ "summary": {
+  "events": 40079,
+  "first": "2024-08-12 20:00",
+  "last": "2026-12-14 11:00",
+  "hours_span": 20488,
+  "hours_on": 17659,
+  "hours_rfi": 18,
+  "events_rfi": 2963,
+  "mean_rate_clean": 2.1039623604104074,
+  "peak_hour": "2024-08-13 08:00",
+  "peak_count": 56
+ },
+ "metrics": {
+  "train": {
+   "hours": 10696,
+   "explained_physics": 0.2361,
+   "explained_network": 0.3449,
+   "r_daily_physics": 0.7978,
+   "r_daily_network": 0.8409,
+   "r_hourly_physics": 0.5501,
+   "r_hourly_network": 0.6529
+  },
+  "stop": {
+   "hours": 2849,
+   "explained_physics": 0.1114,
+   "explained_network": 0.214,
+   "r_daily_physics": 0.5641,
+   "r_daily_network": 0.6095,
+   "r_hourly_physics": 0.4314,
+   "r_hourly_network": 0.4724
+  },
+  "test": {
+   "hours": 4096,
+   "explained_physics": 0.2055,
+   "explained_network": 0.1926,
+   "r_daily_physics": 0.8022,
+   "r_daily_network": 0.7271,
+   "r_hourly_physics": 0.5682,
+   "r_hourly_network": 0.6249
+  }
+ },
+ "time_offset_deviance": {
+  "-1.0": 37355.86342514816,
+  "0.0": 37915.3792975219,
+  "1.0": 39158.304909361876
+ },
+ "physics_weights": {
+  "HE": 0.3050905170882619,
+  "AH": 0.2984326300638752,
+  "NA": 0.014776765781617072,
+  "SA": 0.09418111780723366,
+  "NT": 0.9746816310888945,
+  "ST": 0.020118982267996934,
+  "QUA": 0.023545965445167343,
+  "LYR": 0.01504128533899241,
+  "ETA": 0.018620568752000098,
+  "ARI": 0.015744727008366453,
+  "ZPE": 0.01906857933616235,
+  "SDA": 0.010607983456250403,
+  "PER": 0.032820593826364715,
+  "DSX": 0.0043541895702914595,
+  "DRA": 0.002784041548642616,
+  "ORI": 0.012557995889170918,
+  "NTA": 0.015066447647576099,
+  "LEO": 0.004561324168012002,
+  "GEM": 0.07743350553690893,
+  "URS": 0.003851014788508617
+ },
+ "noise_gamma_per_dB": -0.17517265643949262,
+ "engine": "C++ meteor_core 1.0.0 (native\\meteor_core.dll)",
+ "seconds": 36.3
+}

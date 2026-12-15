@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meteor scatter in 3D</title>
+<meta name="claude:search" content="An interactive 3D model of two years of meteor radio echoes received from the GRAVES space radar at 143.050 MHz. You fly over the forward-scatter geometry above France, replay echoes hour by hour, explore a 3D landscape of hourly rates, a cloud of every echo coloured by strength and 3D bar and scatter plots of how rate, geometry, noise, SNR, duration and Doppler relate. Dark night-sky page with a WebGL view, time slider, shower jump buttons and model-versus-observed charts; like a radio meteor colorgramme or RMOB plot in 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0f1d;--panel:#121a2e;--line:#26314d;--ink:#eef2f8;--mute:#9fb0c8;--acc:#ff5b3a;--sup:#7fc4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:10px}
+h3{font-size:17px;margin-bottom:6px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:var(--sup)}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);margin-top:12px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:18px}
+.fig b{display:block;font:700 clamp(26px,3vw,36px)/1 "Inter Tight",sans-serif}
+.fig span{color:var(--mute);font-size:14px}
+.fig.acc b{color:var(--acc)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#view{position:relative;height:min(74vh,760px);min-height:420px;background:radial-gradient(ellipse at 50% 30%,#16213d,#060912 75%)}
+#view canvas{display:block;width:100%;height:100%;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-120%);font-size:13px;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 6px #000}
+.lab.tx{color:#ffd0c4}.lab.rx{color:#cfe8ff}.lab.rad{color:#ffd9a8}.lab.dim{color:var(--mute)}
+#tabs{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+#tabs button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:#1a2440cc;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:8px 12px;cursor:pointer}
+#tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:hover,#tabs button:hover{border-color:var(--sup)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+#hint{position:absolute;left:12px;bottom:10px;color:var(--mute);font-size:13px;max-width:60%}
+#tip{position:absolute;pointer-events:none;background:#0b1224ee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap}
+#legend{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute);text-align:right}
+#legend .bar{width:160px;height:10px;border-radius:5px;margin:4px 0 2px auto}
+aside{background:var(--panel);padding:16px;overflow:auto;max-height:min(74vh,760px);border-left:1px solid var(--line)}
+aside section{margin-bottom:18px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=datetime-local],select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#0b1224;border:1px solid var(--line);border-radius:6px;padding:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.now{font:700 22px/1.1 "Inter Tight",sans-serif}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;font-size:14px;align-items:center;margin-top:8px}
+.cmp i{display:block;height:10px;border-radius:5px;background:var(--sup)}
+.cmp i.o{background:var(--acc)}.cmp i.p{background:#8d99b3}
+.srcs{display:grid;grid-template-columns:5.2em 1fr 3em;gap:3px 8px;font-size:13px;align-items:center}
+.srcs i{display:block;height:8px;border-radius:4px;background:#ffb08f}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:500 13px Inter;color:var(--ink);background:#0b1224;border:1px solid var(--line);border-radius:14px;padding:6px 10px;min-height:34px;cursor:pointer}
+.chips button:hover{border-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:6px 0}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+canvas.chart{width:100%;height:260px;display:block}
+.small{font-size:13px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:11em minmax(0,1fr) 4em;gap:5px 10px;font-size:14px;align-items:center}
+.bars i{display:block;height:12px;border-radius:6px;background:var(--sup)}
+.bars i.sh{background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+ul.notes{padding-left:18px;margin:0}ul.notes li{margin-bottom:6px;max-width:80ch}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+@media(max-width:900px){#stage{grid-template-columns:minmax(0,1fr)}aside{max-height:none;border-left:0;border-top:1px solid var(--line)}#view{height:62vh}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1 id="title">Meteor echoes from the GRAVES radar, modelled in 3D</h1>
+  <p class="lede" id="lede">Lichfield Radio Observatory, 143.050 MHz Moxon. Spectrum Lab meteor logs, the forward-scatter geometry of every hour and a physics-informed neural network of the meteor rate.</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<div id="stage">
+  <div id="view">
+    <div id="loading">Loading the meteor data…</div>
+    <div id="labels"></div>
+    <div id="tabs" role="group" aria-label="3D view">
+      <button id="t-geo" aria-pressed="true">Over France</button>
+      <button id="t-land" aria-pressed="false">Two years</button>
+      <button id="t-cloud" aria-pressed="false">Every echo</button>
+      <button id="t-rel" aria-pressed="false">Relationships</button>
+    </div>
+    <div id="hint"></div>
+    <div id="legend"></div>
+    <div id="tip"></div>
+  </div>
+  <aside>
+    <section>
+      <div class="now" id="nowTxt">–</div>
+      <div class="small" id="nowSub"></div>
+      <label for="hourSl">Hour (drag, or play)</label>
+      <input type="range" id="hourSl" min="0" max="1" step="1" value="0">
+      <div class="row">
+        <button class="btn" id="play">Play</button>
+        <button class="btn" id="back">−1 h</button>
+        <button class="btn" id="fwd">+1 h</button>
+        <select id="speed" aria-label="Playback speed"><option value="1">1 h/s</option><option value="4" selected>4 h/s</option><option value="24">1 day/s</option></select>
+      </div>
+      <label for="dt">Go to (UTC)</label>
+      <input type="datetime-local" id="dt" step="3600">
+      <div class="cmp" id="cmp"></div>
+    </section>
+    <section>
+      <h3>Shower peaks in your logs</h3>
+      <div class="chips" id="peaks"></div>
+    </section>
+    <section>
+      <h3>What the geometry says this hour</h3>
+      <div class="small">Share of the modelled echoes from each source</div>
+      <div class="srcs" id="srcs"></div>
+    </section>
+    <section id="geoCtl">
+      <h3>Geometry</h3>
+      <label for="az">Moxon bearing: <span id="azV"></span>°</label>
+      <input type="range" id="az" min="0" max="359" step="1">
+      <label for="hk">Meteor layer height: <span id="hkV"></span> km</label>
+      <input type="range" id="hk" min="80" max="115" step="1">
+      <label for="vex">Height exaggeration: <span id="vexV"></span>×</label>
+      <input type="range" id="vex" min="1" max="6" step="0.5">
+      <label class="chk"><input type="checkbox" id="txs"> GRAVES southern beams only</label>
+      <label class="chk"><input type="checkbox" id="rays" checked> Show reflection paths</label>
+      <label class="chk"><input type="checkbox" id="echo" checked> Replay logged echoes</label>
+    </section>
+    <section id="landCtl" hidden>
+      <h3>Landscape</h3>
+      <label for="surf">Height shows</label>
+      <select id="surf"><option value="obs">Observed echoes per hour</option><option value="nn">Neural network model</option><option value="phys">Physics model</option><option value="res">Observed minus network</option></select>
+      <label for="smooth">Smoothing along the dates</label>
+      <select id="smooth"><option value="0">None (single days)</option><option value="1">3 days</option><option value="3" selected>7 days</option><option value="7">15 days</option></select>
+      <label class="chk"><input type="checkbox" id="showRfi" checked> Mark interference hours</label>
+    </section>
+    <section id="relCtl" hidden>
+      <h3>Relationship</h3>
+      <label for="relSel">Plot</label>
+      <select id="relSel">
+        <option value="echo">Echo physics: duration, SNR and Doppler</option>
+        <option value="geo">Echo rate against geometry and receiver noise</option>
+        <option value="season">Echo rate by month and hour of day</option>
+        <option value="dist">How SNR and duration go together</option>
+      </select>
+      <p class="small" id="relTxt" style="margin-top:10px"></p>
+    </section>
+    <section id="cloudCtl" hidden>
+      <h3>Echo cloud</h3>
+      <label for="zax">Height shows</label>
+      <select id="zax"><option value="dur">Duration (log)</option><option value="df">Doppler shift from carrier</option><option value="snr">SNR</option></select>
+      <label for="minSnr">Minimum SNR: <span id="minSnrV"></span> dB</label>
+      <input type="range" id="minSnr" min="18" max="60" step="1" value="18">
+      <label class="chk"><input type="checkbox" id="hideRfi" checked> Hide interference hours</label>
+    </section>
+  </aside>
+</div>
+
+<section class="band"><div class="wrap">
+  <h2 id="dailyH">Daily echoes against the model</h2>
+  <p class="small" id="dailyP"></p>
+  <div class="card"><canvas class="chart" id="cDaily" aria-label="Daily echo counts, observed and modelled"></canvas></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div>
+    <h2>Average day, by season</h2>
+    <p class="small">Mean echoes per hour of the day (UTC), receiver-on hours without interference. Lines: observed; dashed: network.</p>
+    <div class="card"><canvas class="chart" id="cDiurnal" aria-label="Diurnal profiles by season"></canvas></div>
+  </div>
+  <div>
+    <h2>Where your echoes come from</h2>
+    <p class="small">Share of all modelled echoes, by source, from the physics fit to your data.</p>
+    <div class="card"><div class="bars" id="share"></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div>
+    <h2>How well the model predicts</h2>
+    <div class="card scroll"><table id="metrics"></table></div>
+    <p class="small" id="metricNote" style="margin-top:8px"></p>
+  </div>
+  <div>
+    <h2>How it works</h2>
+    <ul class="notes" id="notes">
+      <li>GRAVES (Broye-lès-Pesmes, France) transmits continuously on 143.050 MHz. A meteor trail at about 100 km reflects it to Lichfield only where the trail is perpendicular to the bisector of the directions to the two stations. For each radiant this picks out a glowing band of the layer, shown in the first view; it sweeps over France as the Earth turns.</li>
+      <li>The station's response to each sporadic source (helion, antihelion, north and south apex, toroidal) and each shower radiant is summed over that band for every hour, with the Moxon pattern, GRAVES gain, ranges and the flux through the layer. That is computed in C++ (meteor_core) and, in this page, again in JavaScript.</li>
+      <li>A Poisson fit gives how strongly each source is seen, scaled by the receiver noise level from your logs (the physics model). A small neural network trained the 1420MHz Neural Studio way (PyTorch, early stopping, portable model file) learns a correction on top.</li>
+      <li>Echo positions in the replay are drawn where the geometry allows reflections at that hour: one station cannot fix where a single echo was.</li>
+      <li id="noteRfi"></li>
+    </ul>
+  </div>
+</div></section>
+<footer class="band small" style="padding-top:0"><div class="wrap" id="foot"></div></footer>
+
+<script src="lib/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/OrbitControls.js"></script>
+<script>if(!window.THREE||!THREE.OrbitControls)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="data.js"></script>
+<script>
+{
+const D=window.MS_DATA, $=id=>document.getElementById(id);
+if(!D||!window.THREE){$('loading').textContent='Could not load the 3D library or data.js - keep index.html, data.js and the lib folder together.';throw new Error('no data')}
+$('loading').remove();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=0)=>Number(x).toLocaleString('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d});
+const PI=Math.PI,D2R=PI/180,RE=6371,EPOCH=Date.UTC(2000,0,1);
+const hourDate=h=>new Date(EPOCH+h*3600e3);
+const hourStr=h=>{const d=hourDate(h);return d.toISOString().slice(0,13).replace('T',' ')+':00'};
+const M=D.meta, NH=D.nh, H0=D.h0;
+const count=D.count, phys=D.phys, nn=D.nn, rfi=new Uint8Array(NH); D.rfi.forEach(i=>rfi[i]=1);
+const S=M.summary;
+
+// ---------- headline figures ----------
+const mt=M.metrics.test||{};
+$('title').textContent=fmt(S.events)+' meteor echoes from the GRAVES radar, modelled in 3D';
+$('lede').textContent=`${M.station}, ${M.receiver}. ${S.first.slice(0,10)} to ${S.last.slice(0,10)}; the geometry of every hour, fitted to your logs.`;
+const figs=[[fmt(S.events),'echoes logged'],[fmt(S.hours_on),'hours receiver on'],[fmt(S.hours_rfi),'interference hours removed'],
+ [fmt(S.peak_count),'best hour, '+S.peak_hour],[fmt((mt.r_daily_physics||0),2),'daily r, held-out months',1]];
+$('figs').innerHTML=figs.map(f=>`<div class="fig${f[2]?' acc':''}"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+
+// ---------- geometry (port of meteor_core.cpp) ----------
+const G=Object.assign({},M.geometry), GR=M.grid;
+function ecef(lat,lon,h){const r=RE+h,cl=Math.cos(lat*D2R);return[r*cl*Math.cos(lon*D2R),r*cl*Math.sin(lon*D2R),r*Math.sin(lat*D2R)]}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], nrm=a=>Math.hypot(a[0],a[1],a[2]);
+const unit=a=>{const n=nrm(a);return[a[0]/n,a[1]/n,a[2]/n]};
+const upv=(lat,lon)=>ecef(lat,lon,1-RE), eastv=lon=>[-Math.sin(lon*D2R),Math.cos(lon*D2R),0];
+const northv=(lat,lon)=>[-Math.sin(lat*D2R)*Math.cos(lon*D2R),-Math.sin(lat*D2R)*Math.sin(lon*D2R),Math.cos(lat*D2R)];
+const nlat=Math.floor((GR.lat1-GR.lat0)/GR.step+1e-9)+1, nlon=Math.floor((GR.lon1-GR.lon0)/GR.step+1e-9)+1, NC=nlat*nlon;
+const C={lat:new Float64Array(NC),lon:new Float64Array(NC),stat:new Float64Array(NC),up:new Float64Array(NC*3),bis:new Float64Array(NC*3)};
+function rebuild(){
+  const T=ecef(G.tx_lat,G.tx_lon,0.2),R=ecef(G.rx_lat,G.rx_lon,0.1),upT=upv(G.tx_lat,G.tx_lon),upR=upv(G.rx_lat,G.rx_lon);
+  const eT=eastv(G.tx_lon),nT=northv(G.tx_lat,G.tx_lon),eR=eastv(G.rx_lon),nR=northv(G.rx_lat,G.rx_lon);let mx=0;
+  for(let i=0;i<nlat;i++)for(let j=0;j<nlon;j++){const k=i*nlon+j,la=GR.lat0+i*GR.step,lo=GR.lon0+j*GR.step;C.lat[k]=la;C.lon[k]=lo;
+    const P=ecef(la,lo,G.h_km),u=upv(la,lo);C.up.set(u,3*k);
+    const pt=sub(T,P),pr=sub(R,P),rt=nrm(pt),rr=nrm(pr),ut=pt.map(x=>x/rt),ur=pr.map(x=>x/rr);
+    C.bis.set(unit([ut[0]+ur[0],ut[1]+ur[1],ut[2]+ur[2]]),3*k);
+    const mt_=ut.map(x=>-x),mr=ur.map(x=>-x),et=dot(mt_,upT),er=dot(mr,upR);
+    if(et<Math.sin(D2R)||er<Math.sin(D2R)){C.stat[k]=0;continue}
+    let gt=1;if(+G.tx_model===1){let az=Math.atan2(dot(mt_,eT),dot(mt_,nT))/D2R;if(az<0)az+=360;const el=Math.asin(Math.min(1,et))/D2R;gt=(az>=90&&az<=270&&el<=45)?1:0.05}
+    const az=Math.atan2(dot(mr,eR),dot(mr,nR))/D2R,th=(az-G.rx_az)*D2R,ga=0.99*Math.pow(0.5*(1+Math.cos(th)),1.5)+0.01;
+    let ge=1-er*er;if(G.rx_hlambda>0){const s=Math.sin(2*PI*G.rx_hlambda*er);ge*=0.25+0.75*s*s}
+    const w=Math.sqrt(gt*ga*ge/(rt*rr*(rt+rr)))*Math.cos(la*D2R);C.stat[k]=w;if(w>mx)mx=w}
+  for(let k=0;k<NC;k++)C.stat[k]/=mx;
+}
+function solarLon(jd){const n=jd-2451545,L=(280.460+0.9856474*n)%360,g=((357.528+0.9856003*n)%360)*D2R;return((L+1.915*Math.sin(g)+0.020*Math.sin(2*g))%360+360)%360}
+function gmst(jd){const d=jd-2451545,t=d/36525;return((280.46061837+360.98564736629*d+0.000387933*t*t)%360+360)%360}
+function ecl2eq(l,b,jd){const e=(23.439291-0.0130042*(jd-2451545)/36525)*D2R;l*=D2R;b*=D2R;
+  const x=Math.cos(b)*Math.cos(l),y=Math.cos(b)*Math.sin(l)*Math.cos(e)-Math.sin(b)*Math.sin(e),z=Math.cos(b)*Math.sin(l)*Math.sin(e)+Math.sin(b)*Math.cos(e);
+  return[((Math.atan2(y,x)/D2R)+360)%360,Math.asin(z)/D2R]}
+// radiants: sporadic sources (7 points each) and showers
+const RAD=[], GROUPS=M.groups;
+M.sporadic.forEach(([code,name,lam,bet,str,spr])=>{const g=GROUPS.indexOf(code);const pts=[[lam,bet,1]];
+  for(let k=0;k<6;k++){const a=k*60*D2R,db=spr*Math.sin(a),dl=spr*Math.cos(a)/Math.max(0.2,Math.cos((bet+db)*D2R));pts.push([lam+dl,bet+db,Math.exp(-0.5)])}
+  const tot=pts.reduce((s,p)=>s+p[2],0);pts.forEach(p=>RAD.push({a:((p[0]%360)+360)%360,b:Math.max(-89.9,Math.min(89.9,p[1])),he:1,w:p[2]/tot,g,name}))});
+M.showers.forEach(s=>RAD.push({a:s[2],b:s[3],he:0,w:1,g:GROUPS.indexOf(s[0]),name:s[1],sh:s}));
+const activity=(s,lam)=>Math.pow(10,-s[6]*Math.abs(((lam-s[4])+540)%360-180));
+function radVec(r,jd){let ra=r.a,dec=r.b;if(r.he){[ra,dec]=ecl2eq((r.a+solarLon(jd))%360,r.b,jd)}
+  const lon=(ra-gmst(jd))*D2R,cd=Math.cos(dec*D2R);return[cd*Math.cos(lon),cd*Math.sin(lon),Math.sin(dec*D2R)]}
+const specMap=new Float64Array(NC), groupResp=new Float64Array(GROUPS.length);
+function computeHour(h){
+  const jd=2451544.5+(h+0.5)/24,lam=solarLon(jd),inv=1/(2*Math.sin(G.sigma_deg*D2R)**2),wg=M.w_group;
+  specMap.fill(0);groupResp.fill(0);const dirs=[];
+  for(const r of RAD){let f=r.w;if(r.sh){f*=activity(r.sh,lam)*r.sh[5]/100;if(f<1e-4)continue}
+    const d=radVec(r,jd);let s=0;const gw=wg[r.g]*f;
+    for(let k=0;k<NC;k++){const st=C.stat[k];if(!st)continue;const el=d[0]*C.up[3*k]+d[1]*C.up[3*k+1]+d[2]*C.up[3*k+2];if(el<=0)continue;
+      const b=d[0]*C.bis[3*k]+d[1]*C.bis[3*k+1]+d[2]*C.bis[3*k+2],v=st*el*Math.exp(-b*b*inv);s+=v;specMap[k]+=gw*v}
+    groupResp[r.g]+=gw*s; if(r.sh||r.w===RAD.find(q=>q.g===r.g).w)dirs.push({d,name:r.sh?r.sh[1]:r.name,g:r.g,f:gw*s})}
+  return{jd,lam,dirs}
+}
+
+// ---------- three.js ----------
+const view=$('view'),labels=$('labels'),tip=$('tip');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));view.prepend(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(45,1,0.05,500);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=0.08;
+const scenes={geo:new THREE.Scene(),land:new THREE.Scene(),cloud:new THREE.Scene(),rel:new THREE.Scene()};
+let mode='geo';
+const camState={geo:{p:[2.8,9.5,11.5],t:[0,0.8,0]},land:{p:[-3,10,11],t:[0,0.5,0]},cloud:{p:[-4,8.5,12.5],t:[0,1,0]},rel:{p:[10,8,11.5],t:[0,1.2,0]}};
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(view);
+
+// --- view 1: over France ---
+const midLat=(G.tx_lat+G.rx_lat)/2,midLon=(G.tx_lon+G.rx_lon)/2,O=ecef(midLat,midLon,0),bE=eastv(midLon),bN=northv(midLat,midLon),bU=upv(midLat,midLon);
+const SC=100;let VEX=3;
+function local(lat,lon,h){const g=sub(ecef(lat,lon,0),O),u=upv(lat,lon);const p=[g[0]+u[0]*h*VEX,g[1]+u[1]*h*VEX,g[2]+u[2]*h*VEX];
+  return new THREE.Vector3(dot(p,bE)/SC,dot(p,bU)/SC,-dot(p,bN)/SC)}
+const dirLocal=v=>new THREE.Vector3(dot(v,bE),dot(v,bU),-dot(v,bN)).normalize();
+const geo=scenes.geo;geo.add(new THREE.AmbientLight(0xffffff,0.9));
+// ground
+const gl=new THREE.BufferGeometry(),gp=[],gi=[],gs=2;const glat=(GR.lat1-GR.lat0)/gs*4|0,glon=(GR.lon1-GR.lon0)/gs*4|0;
+for(let i=0;i<=glat;i++)for(let j=0;j<=glon;j++){const v=local(GR.lat0+i*(GR.lat1-GR.lat0)/glat,GR.lon0+j*(GR.lon1-GR.lon0)/glon,0);gp.push(v.x,v.y,v.z)}
+for(let i=0;i<glat;i++)for(let j=0;j<glon;j++){const a=i*(glon+1)+j;gi.push(a,a+1,a+glon+1,a+1,a+glon+2,a+glon+1)}
+gl.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gl.setIndex(gi);
+geo.add(new THREE.Mesh(gl,new THREE.MeshBasicMaterial({color:0x0f1830,side:THREE.DoubleSide})));
+const grat=[];for(let la=42;la<=56;la+=2)for(let lo=GR.lon0;lo<GR.lon1;lo+=0.5){grat.push(local(la,lo,0),local(la,lo+0.5,0))}
+for(let lo=-10;lo<=16;lo+=2)for(let la=GR.lat0;la<GR.lat1;la+=0.5){grat.push(local(la,lo,0),local(la+0.5,lo,0))}
+geo.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(grat),new THREE.LineBasicMaterial({color:0x1d2a4a})));
+const coastMat=new THREE.LineBasicMaterial({color:0x8fb3d9});
+M.coast.forEach(line=>geo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line.map(p=>local(p[1],p[0],0.3))),coastMat)));
+// stations
+function mast(lat,lon,col){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.6,8),new THREE.MeshBasicMaterial({color:col}));m.position.copy(local(lat,lon,0)).add(new THREE.Vector3(0,0.3,0));geo.add(m);
+  const s=new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12),new THREE.MeshBasicMaterial({color:col}));s.position.copy(local(lat,lon,0)).add(new THREE.Vector3(0,0.62,0));geo.add(s)}
+mast(G.tx_lat,G.tx_lon,0xff5b3a);mast(G.rx_lat,G.rx_lon,0x7fc4ff);
+// Moxon beam fan
+const fan=new THREE.Group();geo.add(fan);
+function drawFan(){fan.clear();const pts=[];const c=local(G.rx_lat,G.rx_lon,0).add(new THREE.Vector3(0,0.05,0));
+  for(let a=-180;a<=180;a+=4){const g=0.99*Math.pow(0.5*(1+Math.cos(a*D2R)),1.5)+0.01,r=2.2*g,az=(G.rx_az+a)*D2R;
+    pts.push(new THREE.Vector3(c.x+r*Math.sin(az),c.y,c.z-r*Math.cos(az)))}
+  const shape=new THREE.BufferGeometry().setFromPoints(pts);fan.add(new THREE.LineLoop(shape,new THREE.LineBasicMaterial({color:0x7fc4ff,transparent:true,opacity:0.7})))}
+// meteor layer as coloured points mesh
+const lp=new Float32Array(NC*3),lc=new Float32Array(NC*3);const layerGeo=new THREE.BufferGeometry();
+layerGeo.setAttribute('position',new THREE.BufferAttribute(lp,3));layerGeo.setAttribute('color',new THREE.BufferAttribute(lc,3));
+const li=[];for(let i=0;i<nlat-1;i++)for(let j=0;j<nlon-1;j++){const a=i*nlon+j;li.push(a,a+1,a+nlon,a+1,a+nlon+1,a+nlon)}layerGeo.setIndex(li);
+const layer=new THREE.Mesh(layerGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.85,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));geo.add(layer);
+const visLine=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x33446b}));geo.add(visLine);
+function placeLayer(){for(let k=0;k<NC;k++){const v=local(C.lat[k],C.lon[k],G.h_km);lp.set([v.x,v.y,v.z],3*k)}layerGeo.attributes.position.needsUpdate=true;
+  // outline of the common visible region
+  const seg=[];for(let i=0;i<nlat;i++)for(let j=0;j<nlon;j++){const k=i*nlon+j,on=C.stat[k]>0;
+    if(j+1<nlon&&on!==(C.stat[k+1]>0)){seg.push(local(C.lat[k],C.lon[k]+GR.step/2,G.h_km-2),local(C.lat[k]+GR.step,C.lon[k]+GR.step/2,G.h_km-2))}
+    if(i+1<nlat&&on!==(C.stat[k+nlon]>0)){seg.push(local(C.lat[k]+GR.step/2,C.lon[k],G.h_km-2),local(C.lat[k]+GR.step/2,C.lon[k]+GR.step,G.h_km-2))}}
+  visLine.geometry.dispose();visLine.geometry=new THREE.BufferGeometry().setFromPoints(seg)}
+function heat(t){t=Math.max(0,Math.min(1,t));return[Math.min(1,0.15+1.6*t),Math.min(1,Math.max(0.05,1.8*t-0.45)),Math.max(0.12*(1-t),2.2*t-1.4)]}
+function colourLayer(){let mx=0;for(let k=0;k<NC;k++)if(specMap[k]>mx)mx=specMap[k];
+  for(let k=0;k<NC;k++){const t=mx?Math.sqrt(specMap[k]/mx):0;const c=C.stat[k]?heat(t):[0,0,0];const a=C.stat[k]?0.08+0.92*t:0;lc.set([c[0]*a,c[1]*a,c[2]*a],3*k)}
+  layerGeo.attributes.color.needsUpdate=true;return mx}
+// radiant arrows and reflection rays
+const radGroup=new THREE.Group(),rayGroup=new THREE.Group(),echoGroup=new THREE.Group();geo.add(radGroup,rayGroup,echoGroup);
+const geoLabels=[];
+function addLabel(arr,text,cls,pos){const el=document.createElement('div');el.className='lab '+cls;el.textContent=text;labels.appendChild(el);arr.push({el,pos})}
+addLabel(geoLabels,'GRAVES 143.050 MHz','tx',local(G.tx_lat,G.tx_lon,0).add(new THREE.Vector3(0,0.75,0)));
+addLabel(geoLabels,'Lichfield (Moxon)','rx',local(G.rx_lat,G.rx_lon,0).add(new THREE.Vector3(0,0.75,0)));
+M.places.forEach(p=>addLabel(geoLabels,p[0],'dim',local(p[1],p[2],0)));
+let radLabels=[];
+function drawRadiants(info){radGroup.clear();rayGroup.clear();radLabels.forEach(l=>l.el.remove());radLabels=[];
+  const centre=local(midLat,midLon,G.h_km);const tot=groupResp.reduce((a,b)=>a+b,0)||1;
+  info.dirs.filter(d=>groupResp[d.g]/tot>0.03).forEach(d=>{const v=dirLocal(d.d);if(v.y<=0)return;
+    const from=centre.clone().add(v.clone().multiplyScalar(7)),to=centre.clone().add(v.clone().multiplyScalar(2.4));
+    radGroup.add(new THREE.ArrowHelper(v.clone().negate(),from,from.distanceTo(to),0xffd9a8,0.35,0.18));
+    addLabel(radLabels,M.group_names[d.g]+' '+Math.round(100*groupResp[d.g]/tot)+'%','rad',from)});
+  if(!$('rays').checked)return;
+  // reflection paths through the three brightest cells
+  const idx=[...specMap.keys()].sort((a,b)=>specMap[b]-specMap[a]).slice(0,40);const pick=[idx[0],idx[13],idx[27]].filter(k=>k!==undefined&&specMap[k]>0);
+  const T=local(G.tx_lat,G.tx_lon,0).add(new THREE.Vector3(0,0.62,0)),R=local(G.rx_lat,G.rx_lon,0).add(new THREE.Vector3(0,0.62,0));
+  pick.forEach(k=>{const P=local(C.lat[k],C.lon[k],G.h_km);
+    rayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([T,P]),new THREE.LineDashedMaterial({color:0xff8f73,dashSize:0.15,gapSize:0.1})).computeLineDistances());
+    rayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P,R]),new THREE.LineDashedMaterial({color:0x9fd3ff,dashSize:0.15,gapSize:0.1})).computeLineDistances())})}
+// echo replay
+let echoes=[];const echoMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+const EV=D.ev,EVN=EV.t.length;const evStart=new Int32Array(NH+1);{let j=0;for(let h=0;h<=NH;h++){while(j<EVN&&EV.t[j]<h*3600)j++;evStart[h]=j}}
+let cdf=null;function buildCdf(){cdf=new Float64Array(NC);let s=0;for(let k=0;k<NC;k++){s+=specMap[k];cdf[k]=s}}
+function sampleCell(){const s=cdf[NC-1]*Math.random();let lo=0,hi=NC-1;while(lo<hi){const m=(lo+hi)>>1;if(cdf[m]<s)lo=m+1;else hi=m}return lo}
+function spawnEchoes(h,info){if(!$('echo').checked||!cdf||cdf[NC-1]<=0)return;const tot=info.dirs.reduce((s,d)=>s+d.f,0);
+  for(let i=evStart[h];i<evStart[h+1];i++){const k=sampleCell();let r=Math.random()*tot,dd=info.dirs[0];for(const d of info.dirs){r-=d.f;if(r<=0){dd=d;break}}
+    const v=dirLocal(dd.d),P=local(C.lat[k]+(Math.random()-0.5)*GR.step,C.lon[k]+(Math.random()-0.5)*GR.step,G.h_km),len=0.25+0.25*Math.log1p(EV.dur[i]/10);
+    const g=new THREE.BufferGeometry().setFromPoints([P.clone().add(v.clone().multiplyScalar(len)),P.clone().sub(v.clone().multiplyScalar(len*0.4))]);
+    const m=echoMat.clone();const snr=EV.snr[i]/10;m.color.setHSL(0.08-Math.min(0.08,(snr-18)/400),1,0.55+Math.min(0.4,(snr-18)/60));
+    const l=new THREE.Line(g,m);l.userData={born:performance.now()+Math.random()*700,life:900+EV.dur[i]*60};l.material.opacity=0;echoGroup.add(l);echoes.push(l)}}
+function fadeEchoes(now){echoes=echoes.filter(l=>{const a=(now-l.userData.born)/l.userData.life;if(a>1){echoGroup.remove(l);l.geometry.dispose();l.material.dispose();return false}
+  l.material.opacity=a<0?0:(a<0.1?a*10:1-(a-0.1)/0.9);return true})}
+
+// --- view 2: two-year landscape ---
+const land=scenes.land;const ND=Math.ceil(NH/24),dayOff=Math.floor(H0/24),firstHour=H0%24;
+const LW=16,LD=6;let landMesh=null,landLabels=[];
+function cell(h){return h>=0&&h<NH?h:-1}
+function landRaw(kind,h){if(h<0||h>=NH||count[h]<0||rfi[h])return null;const o=count[h],p=phys[h],q=nn[h];
+  return kind==='obs'?o:kind==='nn'?q:kind==='phys'?p:o-q}
+let SM=3;function landVal(kind,h){if(h<0||count[h]<0)return null;let s=0,n=0;for(let k=-SM;k<=SM;k++){const v=landRaw(kind,h+24*k);if(v!==null){s+=v;n++}}return n?s/n:(rfi[h]?0:null)}
+function buildLand(){if(landMesh){land.remove(landMesh);landMesh.geometry.dispose()}landLabels.forEach(l=>l.el.remove());landLabels=[];
+  SM=+$('smooth').value;const kind=$('surf').value,pos=[],col=[],idx=[],showR=$('showRfi').checked;
+  const vals=[];for(let h=0;h<NH;h++){const v=landVal(kind,h);if(v!==null&&!rfi[h])vals.push(Math.abs(v))}vals.sort((a,b)=>a-b);const top=vals[Math.floor(vals.length*0.995)]||1;
+  for(let d=0;d<ND;d++)for(let hr=0;hr<=24;hr++){const h=cell((dayOff+d)*24+(hr%24)-H0);let v=landVal(kind,h);const bad=h>=0&&rfi[h];
+    if(bad)v=kind==='res'?0:Math.min(v,top);const y=v===null?-0.05:(kind==='res'?v/top*1.6:Math.sqrt(Math.max(0,v)/top)*3);
+    pos.push(-LW/2+d/ND*LW,y,-LD/2+hr/24*LD);
+    let c;if(v===null)c=[0.12,0.14,0.2];else if(bad&&showR)c=[0.55,0.2,0.85];else if(kind==='res'){const t=Math.max(-1,Math.min(1,v/top*2));c=t>0?[1,1-0.6*t,1-0.75*t]:[1+0.7*t,1+0.4*t,1]}else c=heat(Math.sqrt(Math.max(0,v)/top));col.push(...c)}
+  for(let d=0;d<ND-1;d++)for(let hr=0;hr<24;hr++){const a=d*25+hr;idx.push(a,a+25,a+1,a+1,a+25,a+26)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  landMesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));land.add(landMesh);
+  // month ticks and hour labels
+  for(let d=0;d<ND;d++){const dt=new Date((dayOff+d)*86400e3+EPOCH);if(dt.getUTCDate()===1&&dt.getUTCMonth()%3===0)addLabel(landLabels,dt.toISOString().slice(0,7),'dim',new THREE.Vector3(-LW/2+d/ND*LW,0,LD/2+0.5))}
+  [0,6,12,18].forEach(hh=>addLabel(landLabels,String(hh).padStart(2,'0')+'h UTC','dim',new THREE.Vector3(-LW/2-0.6,0,-LD/2+hh/24*LD)));
+  [...D.peaks].sort((a,b)=>b.count-a.count).slice(0,8).forEach(p=>{const d=Math.floor((H0+p.hour)/24)-dayOff,hr=(H0+p.hour)%24;const v=landVal(kind,p.hour);
+    if(v!==null)addLabel(landLabels,p.code+' '+p.year,'rad',new THREE.Vector3(-LW/2+d/ND*LW,(kind==='res'?v/top*1.6:Math.sqrt(Math.max(0,v)/top)*3)+0.2,-LD/2+hr/24*LD))});
+  setLegend()}
+land.add(new THREE.AmbientLight(0xffffff,0.55));const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(-4,10,6);land.add(dl);
+const cursor=new THREE.Mesh(new THREE.BoxGeometry(0.03,4,LD),new THREE.MeshBasicMaterial({color:0x7fc4ff,transparent:true,opacity:0.35}));land.add(cursor);
+
+// --- view 3: every echo ---
+const cloud=scenes.cloud;let cloudPts=null,cloudIdx=[];const CW=16,CD=6;
+const carrierDf=EV.df;
+function buildCloud(){if(cloudPts){cloud.remove(cloudPts);cloudPts.geometry.dispose()}
+  const z=$('zax').value,ms=+$('minSnr').value,hide=$('hideRfi').checked,pos=[],col=[];cloudIdx=[];
+  for(let i=0;i<EVN;i++){const snr=EV.snr[i]/10;if(snr<ms)continue;const h=Math.floor(EV.t[i]/3600);if(hide&&rfi[h])continue;
+    const day=(EV.t[i]/86400),hod=((H0+EV.t[i]/3600)%24);let y;
+    if(z==='dur')y=Math.log10(Math.max(0.05,EV.dur[i]/10)+0.0)*1.4+1.9;else if(z==='df')y=Math.max(-3,Math.min(3,carrierDf[i]/40))+1.5;else y=(snr-18)/12;
+    pos.push(-CW/2+day/(NH/24)*CW,y,-CD/2+hod/24*CD);const c=heat(Math.min(1,(snr-18)/30));col.push(...c);cloudIdx.push(i)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  cloudPts=new THREE.Points(g,new THREE.PointsMaterial({size:0.05,vertexColors:true,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));cloud.add(cloudPts);setLegend()}
+const cloudLabels=[];
+{for(let d=0;d<ND;d++){const dt=new Date((dayOff+d)*86400e3+EPOCH);if(dt.getUTCDate()===1&&dt.getUTCMonth()%3===0)addLabel(cloudLabels,dt.toISOString().slice(0,7),'dim',new THREE.Vector3(-CW/2+d/ND*CW,-0.2,CD/2+0.5))}
+ [0,6,12,18].forEach(hh=>addLabel(cloudLabels,String(hh).padStart(2,'0')+'h','dim',new THREE.Vector3(-CW/2-0.5,-0.2,-CD/2+hh/24*CD)))}
+const axis=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-CW/2,-0.2,-CD/2),new THREE.Vector3(CW/2,-0.2,-CD/2),new THREE.Vector3(-CW/2,-0.2,-CD/2),new THREE.Vector3(-CW/2,-0.2,CD/2),new THREE.Vector3(-CW/2,-0.2,-CD/2),new THREE.Vector3(-CW/2,4,-CD/2)]),new THREE.LineBasicMaterial({color:0x33446b}));cloud.add(axis);
+const cursor2=cursor.clone();cloud.add(cursor2);
+
+// --- view 4: relationships ---
+const relS=scenes.rel;relS.add(new THREE.AmbientLight(0xffffff,0.55));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(5,10,7);relS.add(l)}
+let relObj=new THREE.Group(),relLabels=[];relS.add(relObj);const RW=6;
+function relAxes(xl,yl,zl,xt,zt,ymax){const P=(x,y,z)=>new THREE.Vector3(x,y,z),h=RW/2;
+  relObj.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([P(-h,0,h),P(h,0,h),P(-h,0,h),P(-h,0,-h),P(-h,0,-h),P(-h,4,-h),P(-h,0,-h),P(h,0,-h),P(h,0,-h),P(h,0,h)]),new THREE.LineBasicMaterial({color:0x44557a})));
+  for(let k=1;k<=4;k++)relObj.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([P(-h,k,-h),P(h,k,-h),P(-h,k,-h),P(-h,k,h)]),new THREE.LineBasicMaterial({color:0x1f2a45})));
+  addLabel(relLabels,xl,'rad',P(0,-0.25,h+0.9));addLabel(relLabels,zl,'rad',P(h+1.2,-0.25,0));addLabel(relLabels,yl,'rad',P(-h,4.5,-h));
+  (xt||[]).forEach(([f,t])=>addLabel(relLabels,t,'dim',P(-h+f*RW,-0.1,h+0.35)));(zt||[]).forEach(([f,t])=>addLabel(relLabels,t,'dim',P(h+0.45,-0.1,-h+f*RW)));
+  if(ymax!==undefined)[1,2,3,4].forEach(k=>addLabel(relLabels,fmt(ymax*k/4,ymax<10?1:0),'dim',P(-h-0.35,k,-h)))}
+function bars(mat,nx,nz,ymax,colorFn,cnt){const geo_=new THREE.BoxGeometry(1,1,1);const mat_=new THREE.MeshLambertMaterial({vertexColors:false});
+  const im=new THREE.InstancedMesh(geo_,new THREE.MeshLambertMaterial(),nx*nz);const m4=new THREE.Matrix4(),col=new THREE.Color();let i=0;const dx=RW/nx,dz=RW/nz;
+  for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){const v=mat[x][z];const hgt=v===null||(cnt&&cnt[x][z]<cnt.min)?0.001:Math.max(0.001,Math.min(1,v/ymax)*4);
+    m4.makeScale(dx*0.86,hgt,dz*0.86);m4.setPosition(-RW/2+(x+0.5)*dx,hgt/2,-RW/2+(z+0.5)*dz);im.setMatrixAt(i,m4);const c=v===null||(cnt&&cnt[x][z]<cnt.min)?[0.15,0.17,0.25]:colorFn(Math.min(1,v/ymax));col.setRGB(c[0],c[1],c[2]);im.setColorAt(i,col);i++}
+  relObj.add(im)}
+const relTxt={echo:'Each point is an echo (a random 12,000). Long echoes are the strong, overdense trails; short weak ones are underdense. Doppler (shift of the echo from the GRAVES carrier) shows trails drifting in the upper-atmosphere wind. Colour: hour of day.',
+ geo:'Bars: mean logged echoes per hour, grouped by how strongly the geometry says the apex meteors are seen (along) and by the receiver noise level (across). Rate climbs with the apex response and falls as the noise rises: the two things the physics model uses.',
+ season:'Bars: mean logged echoes per hour for each month (along) and hour of day UTC (across), interference removed. The dawn apex peak, its swing through the year and the December and August showers stand out.',
+ dist:'Bars: number of echoes in each SNR (along) and duration (across) box. Most echoes are short and near the trigger level; long echoes are rarely weak.'};
+function buildRel(){relS.remove(relObj);relObj=new THREE.Group();relS.add(relObj);relLabels.forEach(l=>l.el.remove());relLabels=[];const k=$('relSel').value;$('relTxt').textContent=relTxt[k];
+  if(k==='echo'){const pos=[],col=[],n=EVN,step=Math.max(1,Math.floor(n/12000));for(let i=0;i<n;i+=step){const h=Math.floor(EV.t[i]/3600);if(rfi[h])continue;
+      const d=Math.log10(Math.max(0.1,EV.dur[i]/10)),x=(d+1)/3*RW-RW/2,y=Math.min(4,(EV.snr[i]/10-18)/10),z=Math.max(-1,Math.min(1,EV.df[i]/100))*RW/2;
+      pos.push(x,y,z);const hod=((H0+EV.t[i]/3600)%24)/24,c=new THREE.Color().setHSL(hod,0.75,0.6);col.push(c.r,c.g,c.b)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    relObj.add(new THREE.Points(g,new THREE.PointsMaterial({size:0.05,vertexColors:true,transparent:true,opacity:0.8,depthWrite:false})));
+    relAxes('Duration (log scale)','SNR dB','Doppler Hz',[[0,'0.1 s'],[1/3,'1 s'],[2/3,'10 s'],[1,'100 s']],[[0,'−100'],[0.5,'0'],[1,'+100']]);
+    [1,2,3,4].forEach(q=>addLabel(relLabels,String(18+q*10),'dim',new THREE.Vector3(-RW/2-0.35,q,-RW/2)))}
+  else if(k==='geo'){const R=D.rel,nx=10,nz=8;const ap=[],nz_=[];for(let h=0;h<NH;h++)if(count[h]>=0&&!rfi[h]){ap.push(R.apex[h]);nz_.push(R.noise[h])}
+    const q=(a,f)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(f*(s.length-1))]};const ax0=0,ax1=q(ap,0.98),n0=q(nz_,0.02),n1=q(nz_,0.98);
+    const sum=[...Array(nx)].map(()=>Array(nz).fill(0)),cn=[...Array(nx)].map(()=>Array(nz).fill(0));
+    for(let h=0;h<NH;h++){if(count[h]<0||rfi[h])continue;const x=Math.min(nx-1,Math.floor((R.apex[h]-ax0)/(ax1-ax0)*nx)),z=Math.floor((R.noise[h]-n0)/(n1-n0)*nz);if(z<0||z>=nz||x<0)continue;sum[x][z]+=count[h];cn[x][z]++}
+    const mat=sum.map((r,x)=>r.map((s,z)=>cn[x][z]?s/cn[x][z]:null));cn.min=15;let mx=0;mat.forEach((r,x)=>r.forEach((v,z)=>{if(v!==null&&cn[x][z]>=15)mx=Math.max(mx,v)}));
+    bars(mat,nx,nz,mx,heat,cn);relAxes('Apex response (modelled echoes/h)','Logged echoes/h','Receiver noise dB',[[0,'0'],[1,fmt(ax1,1)]],[[0,fmt(n0,0)],[1,fmt(n1,0)]],mx)}
+  else if(k==='season'){const sum=[...Array(12)].map(()=>Array(24).fill(0)),cn=[...Array(12)].map(()=>Array(24).fill(0));
+    for(let h=0;h<NH;h++){if(count[h]<0||rfi[h])continue;const d=hourDate(H0+h);sum[d.getUTCMonth()][d.getUTCHours()]+=count[h];cn[d.getUTCMonth()][d.getUTCHours()]++}
+    const mat=sum.map((r,x)=>r.map((s,z)=>cn[x][z]?s/cn[x][z]:null));let mx=0;mat.forEach(r=>r.forEach(v=>{if(v!==null)mx=Math.max(mx,v)}));
+    bars(mat,12,24,mx,heat);const mn='JFMAMJJASOND';relAxes('Month','Logged echoes/h','Hour of day (UTC)',[...mn].map((c,i)=>[(i+0.5)/12,c]),[[0,'00h'],[0.25,'06h'],[0.5,'12h'],[0.75,'18h'],[1,'24h']],mx)}
+  else{const nx=12,nz=12,mat=[...Array(nx)].map(()=>Array(nz).fill(0));for(let i=0;i<EVN;i++){const h=Math.floor(EV.t[i]/3600);if(rfi[h])continue;
+      const x=Math.min(nx-1,Math.floor((EV.snr[i]/10-18)/3)),z=Math.min(nz-1,Math.max(0,Math.floor((Math.log10(Math.max(0.1,EV.dur[i]/10))+1)/3*nz)));if(x>=0)mat[x][z]++}
+    let mx=0;mat.forEach(r=>r.forEach(v=>mx=Math.max(mx,v)));const lg=mat.map(r=>r.map(v=>v?Math.log10(v):null)),lm=Math.log10(mx);
+    bars(lg,nx,nz,lm,heat);relAxes('SNR dB','Echoes (log scale)','Duration (log scale)',[[0,'18'],[0.5,'36'],[1,'54+']],[[0,'0.1 s'],[1/3,'1 s'],[2/3,'10 s'],[1,'100 s']]);
+    [1,2,3,4].forEach(q=>addLabel(relLabels,fmt(Math.pow(10,lm*q/4),0),'dim',new THREE.Vector3(-RW/2-0.35,q,-RW/2)))}
+  setLegend()}
+$('relSel').addEventListener('change',buildRel);
+
+// ---------- legend, hint ----------
+function setLegend(){const L=$('legend');
+  if(mode==='geo')L.innerHTML='Reflection strength on the 100 km layer<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>weak → strong';
+  else if(mode==='land'){const k=$('surf').value;L.innerHTML=(k==='res'?'Observed minus network<div class="bar" style="background:linear-gradient(90deg,#4f6dff,#fff,#ff4f40)"></div>fewer → more than predicted':'Echoes per hour<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>0 → many')+($('showRfi').checked?'<br><span style="color:#c58cff">■</span> interference':'')}
+  else if(mode==='rel')L.innerHTML=$('relSel').value==='echo'?'Colour: hour of day (UTC)<div class="bar" style="background:linear-gradient(90deg,hsl(0,75%,60%),hsl(90,75%,60%),hsl(180,75%,60%),hsl(270,75%,60%),hsl(360,75%,60%))"></div>00h → 24h':'Bar height and colour<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>low → high';
+  else L.innerHTML='Echo SNR<div class="bar" style="background:linear-gradient(90deg,#260000,#ff2a00,#ffd000,#fff)"></div>18 dB → 48 dB+'}
+const hints={geo:'Drag to orbit, scroll to zoom. The glowing band is where trails can reflect GRAVES to Lichfield this hour.',land:'Along: date. Across: hour of day (UTC). Height: echoes per hour.',cloud:'Each point is one logged echo: date along, hour of day across. Hover for details.',rel:'3D plots of how the echoes relate to each other and to the model. Drag to turn them.'};
+
+// ---------- time ----------
+let cur=0,playing=false,last=0,acc=0;
+const sl=$('hourSl');sl.max=NH-1;
+function setHour(h,spawn){cur=Math.max(0,Math.min(NH-1,h|0));sl.value=cur;const hh=H0+cur;
+  $('nowTxt').textContent=hourStr(hh)+' UTC';
+  const info=computeHour(hh),lam=info.lam;
+  $('nowSub').textContent='Solar longitude '+lam.toFixed(1)+'°'+(count[cur]<0?' · receiver off':rfi[cur]?' · interference':'');
+  const o=count[cur],p=phys[cur],q=nn[cur],mx=Math.max(o,p,q,1);
+  $('cmp').innerHTML=[['Logged',o<0?'off':o,'o',o],['Network',q.toFixed(1),'',q],['Physics',p.toFixed(1),'p',p]].map(r=>`<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(0,r[3])/mx*100}%"></i><b>${esc(r[1])}</b>`).join('');
+  const tot=groupResp.reduce((a,b)=>a+b,0)||1;const order=[...groupResp.keys()].sort((a,b)=>groupResp[b]-groupResp[a]).filter(g=>groupResp[g]/tot>0.005).slice(0,8);
+  $('srcs').innerHTML=order.map(g=>`<span>${esc(M.group_names[g])}</span><i style="width:${groupResp[g]/tot*100}%"></i><span>${Math.round(groupResp[g]/tot*100)}%</span>`).join('');
+  colourLayer();buildCdf();drawRadiants(info);if(spawn)spawnEchoes(cur,info);
+  const xd=(Math.floor(hh/24)-dayOff)/ND;cursor.position.set(-LW/2+xd*LW,1.5,0);cursor2.position.set(-CW/2+xd*CW,1.5,0);
+  try{$('dt').value=hourDate(hh).toISOString().slice(0,13)+':00'}catch(e){}}
+sl.addEventListener('input',()=>setHour(+sl.value,true));
+$('back').onclick=()=>setHour(cur-1,true);$('fwd').onclick=()=>setHour(cur+1,true);
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';acc=0};
+$('dt').addEventListener('change',()=>{const t=Date.parse($('dt').value+':00Z');if(!isNaN(t))setHour(Math.round((t-EPOCH)/3600e3)-H0,true)});
+$('peaks').innerHTML=D.peaks.map((p,i)=>`<button data-i="${i}">${esc(p.name)} ${p.year} · ${p.count}/h</button>`).join('');
+$('peaks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setHour(D.peaks[+b.dataset.i].hour,true);if(mode!=='geo')setMode('geo')});
+// geometry controls
+function syncGeo(){$('azV').textContent=G.rx_az;$('hkV').textContent=G.h_km;$('vexV').textContent=VEX}
+$('az').value=G.rx_az;$('hk').value=G.h_km;$('vex').value=VEX;$('txs').checked=+G.tx_model===1;syncGeo();
+function regeo(){G.rx_az=+$('az').value;G.h_km=+$('hk').value;VEX=+$('vex').value;G.tx_model=$('txs').checked?1:0;syncGeo();rebuild();placeLayer();drawFan();setHour(cur,false)}
+['az','hk','vex'].forEach(id=>$(id).addEventListener('change',regeo));['az','hk','vex'].forEach(id=>$(id).addEventListener('input',syncGeo));
+$('txs').addEventListener('change',regeo);$('rays').addEventListener('change',()=>setHour(cur,false));
+$('surf').addEventListener('change',buildLand);$('smooth').addEventListener('change',buildLand);$('showRfi').addEventListener('change',buildLand);
+['zax','minSnr','hideRfi'].forEach(id=>$(id).addEventListener('change',buildCloud));$('minSnr').addEventListener('input',()=>$('minSnrV').textContent=$('minSnr').value);$('minSnrV').textContent=18;
+// modes
+const sceneLabels={geo:geoLabels,land:()=>landLabels,cloud:cloudLabels};
+function setMode(m){camState[mode]={p:camera.position.toArray(),t:controls.target.toArray()};mode=m;
+  ['geo','land','cloud','rel'].forEach(k=>{$('t-'+k).setAttribute('aria-pressed',k===m);$(k+'Ctl').hidden=k!==m});
+  camera.position.fromArray(camState[m].p);controls.target.fromArray(camState[m].t);controls.update();
+  if(m==='land'&&!landMesh)buildLand();if(m==='cloud'&&!cloudPts)buildCloud();if(m==='rel'&&!relLabels.length)buildRel();
+  $('hint').textContent=hints[m];setLegend();tip.style.display='none'}
+$('t-geo').onclick=()=>setMode('geo');$('t-land').onclick=()=>setMode('land');$('t-cloud').onclick=()=>setMode('cloud');$('t-rel').onclick=()=>setMode('rel');
+// hover on the cloud
+const ray=new THREE.Raycaster();ray.params.Points.threshold=0.06;const mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove',e=>{if(mode!=='cloud'||!cloudPts){tip.style.display='none';return}
+  const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObject(cloudPts)[0];if(!hit){tip.style.display='none';return}const i=cloudIdx[hit.index];
+  const t=new Date(EPOCH+H0*3600e3+EV.t[i]*1e3);tip.innerHTML=`${esc(t.toISOString().slice(0,19).replace('T',' '))} UTC<br>SNR ${(EV.snr[i]/10).toFixed(1)} dB · ${(EV.dur[i]/10).toFixed(1)} s · Doppler ${EV.df[i]>0?'+':''}${EV.df[i]} Hz`;
+  tip.style.display='block';tip.style.left=Math.min(r.width-230,e.clientX-r.left+12)+'px';tip.style.top=(e.clientY-r.top+12)+'px'});
+renderer.domElement.addEventListener('dblclick',()=>{if(mode!=='cloud'||tip.style.display!=='block')return});
+// render loop
+const v3=new THREE.Vector3();
+function project(list){const w=view.clientWidth,h=view.clientHeight;for(const l of list){v3.copy(l.pos).project(camera);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;l.el.style.display=vis?'block':'none';if(vis){l.el.style.left=((v3.x+1)/2*w)+'px';l.el.style.top=((1-v3.y)/2*h)+'px'}}}
+const allLab=()=>[...geoLabels,...radLabels,...landLabels,...cloudLabels,...relLabels];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(playing){acc+=dt*(+$('speed').value);if(acc>=1){const n=Math.floor(acc);acc-=n;if(cur+n>=NH){playing=false;$('play').textContent='Play'}else setHour(cur+n,n<3)}}
+  if(mode==='geo')fadeEchoes(now);controls.update();renderer.render(scenes[mode],camera);
+  allLab().forEach(l=>l.el.style.display='none');project(mode==='geo'?[...geoLabels,...radLabels]:mode==='land'?landLabels:mode==='rel'?relLabels:cloudLabels)}
+rebuild();placeLayer();drawFan();
+const start=D.peaks.length?D.peaks[D.peaks.length-1].hour:NH-1;
+camera.position.fromArray(camState.geo.p);controls.target.fromArray(camState.geo.t);controls.update();size();setMode('geo');setHour(start,true);requestAnimationFrame(frame);
+
+// ---------- 2D charts ----------
+function chartCtx(cv){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);return[c,r.width,r.height]}
+const daily=(()=>{const o=new Float64Array(ND),p=new Float64Array(ND),q=new Float64Array(ND),on=new Int16Array(ND),bad=new Uint8Array(ND);
+  for(let h=0;h<NH;h++){const d=Math.floor((H0+h)/24)-dayOff;if(count[h]>=0&&!rfi[h]){o[d]+=count[h];p[d]+=phys[h];q[d]+=nn[h];on[d]++}if(rfi[h])bad[d]=1}
+  return{o,p,q,on,bad}})();
+function drawDaily(){const[c,w,h]=chartCtx($('cDaily'));const L=44,B=24,T=10,W=w-L-10,Hh=h-B-T;
+  const val=(a,d)=>daily.on[d]>=18?a[d]*24/daily.on[d]:null;let mx=0;for(let d=0;d<ND;d++){const v=val(daily.o,d);if(v!==null&&v>mx)mx=v}mx=Math.min(mx,400)*1.05;
+  c.font='12px Inter,sans-serif';c.fillStyle='#9fb0c8';c.strokeStyle='#26314d';
+  for(let k=0;k<=4;k++){const y=T+Hh-k/4*Hh;c.beginPath();c.moveTo(L,y);c.lineTo(L+W,y);c.stroke();c.fillText(Math.round(mx*k/4),4,y+4)}
+  for(let d=0;d<ND;d++){const dt=new Date((dayOff+d)*86400e3+EPOCH);if(dt.getUTCDate()===1&&dt.getUTCMonth()%3===0){const x=L+d/ND*W;c.fillText(dt.toISOString().slice(0,7),x-20,h-6)}}
+  const line=(a,col,dash,wd)=>{c.strokeStyle=col;c.lineWidth=wd;c.setLineDash(dash);c.beginPath();let pen=false;for(let d=0;d<ND;d++){const v=val(a,d);if(v===null){pen=false;continue}const x=L+d/ND*W,y=T+Hh-Math.min(v,mx)/mx*Hh;pen?c.lineTo(x,y):c.moveTo(x,y);pen=true}c.stroke();c.setLineDash([])};
+  c.fillStyle='rgba(197,140,255,.35)';for(let d=0;d<ND;d++)if(daily.bad[d])c.fillRect(L+d/ND*W-1,T,2,Hh);
+  line(daily.p,'#8d99b3',[4,3],1.2);line(daily.o,'#ff5b3a',[],1.4);line(daily.q,'#7fc4ff',[],1.2);
+  c.fillStyle='#ff5b3a';c.fillText('logged',L+8,T+12);c.fillStyle='#7fc4ff';c.fillText('network',L+60,T+12);c.fillStyle='#8d99b3';c.fillText('physics',L+122,T+12);c.fillStyle='#c58cff';c.fillText('interference removed',L+180,T+12)}
+function drawDiurnal(){const[c,w,h]=chartCtx($('cDiurnal'));const L=36,B=22,T=10,W=w-L-10,Hh=h-B-T;
+  const seasons=[['Dec–Feb',[12,1,2],'#7fc4ff'],['Mar–May',[3,4,5],'#9be29b'],['Jun–Aug',[6,7,8],'#ffd27a'],['Sep–Nov',[9,10,11],'#ff8a6a']];
+  const prof=seasons.map(s=>{const o=new Float64Array(24),q=new Float64Array(24),n=new Float64Array(24);for(let hh=0;hh<NH;hh++){if(count[hh]<0||rfi[hh])continue;const d=hourDate(H0+hh);if(!s[1].includes(d.getUTCMonth()+1))continue;const k=d.getUTCHours();o[k]+=count[hh];q[k]+=nn[hh];n[k]++}
+    for(let k=0;k<24;k++){o[k]/=n[k]||1;q[k]/=n[k]||1}return{o,q}});
+  let mx=0;prof.forEach(p=>p.o.forEach(v=>mx=Math.max(mx,v)));mx*=1.1;c.font='12px Inter,sans-serif';c.fillStyle='#9fb0c8';c.strokeStyle='#26314d';
+  for(let k=0;k<=4;k++){const y=T+Hh-k/4*Hh;c.beginPath();c.moveTo(L,y);c.lineTo(L+W,y);c.stroke();c.fillText((mx*k/4).toFixed(1),2,y+4)}
+  for(let k=0;k<=24;k+=6)c.fillText(String(k).padStart(2,'0')+'h',L+k/24*W-10,h-5);
+  prof.forEach((p,i)=>{[[p.o,[]],[p.q,[4,3]]].forEach(([a,ds])=>{c.strokeStyle=seasons[i][2];c.setLineDash(ds);c.lineWidth=1.6;c.beginPath();for(let k=0;k<24;k++){const x=L+(k+0.5)/24*W,y=T+Hh-a[k]/mx*Hh;k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()});c.setLineDash([]);
+    c.fillStyle=seasons[i][2];c.fillText(seasons[i][0],L+W-70,T+14+i*15)})}
+const roC=new ResizeObserver(()=>{drawDaily();drawDiurnal()});roC.observe($('cDaily'));roC.observe($('cDiurnal'));
+// share, metrics, notes
+const sh=M.share;const order=Object.keys(sh).sort((a,b)=>sh[b]-sh[a]);const smax=sh[order[0]];
+$('share').innerHTML=order.filter(k=>sh[k]>=0.001).map(k=>{const isSh=M.showers.some(s=>s[0]===k);return`<span>${esc(M.group_names[GROUPS.indexOf(k)])}</span><i class="${isSh?'sh':''}" style="width:${sh[k]/smax*100}%"></i><span>${(sh[k]*100).toFixed(1)}%</span>`}).join('');
+const mrows=[['Hours',m=>fmt(m.hours)],['Hourly deviance explained, physics',m=>(m.explained_physics*100).toFixed(1)+'%'],['Hourly deviance explained, network',m=>(m.explained_network*100).toFixed(1)+'%'],
+ ['Daily totals r, physics',m=>m.r_daily_physics.toFixed(2)],['Daily totals r, network',m=>m.r_daily_network.toFixed(2)]];
+const ks=['train','stop','test'].filter(k=>M.metrics[k]);
+$('metrics').innerHTML='<tr><th></th>'+ks.map(k=>`<th>${{train:'Training',stop:'Stopping set',test:'Held-out months'}[k]}</th>`).join('')+'</tr>'+mrows.map(r=>'<tr><td>'+r[0]+'</td>'+ks.map(k=>`<td>${esc(r[1](M.metrics[k]))}</td>`).join('')+'</tr>').join('');
+$('metricNote').textContent=M.metric_note;
+$('noteRfi').textContent=`Interference: ${fmt(S.hours_rfi)} hours (${fmt(S.events_rfi)} logged "echoes") were bursts spread over hundreds of Hz with SNR at the trigger level; they are left out of the fits. Times are taken as UTC: ${M.offset_note}`;
+$('dailyP').textContent='Echoes per day (scaled to 24 h when the receiver was on for part of the day). Purple ticks: days with interference hours removed.';
+$('foot').innerHTML=esc(M.credit);
+}
+</script>
+</body>
+</html>

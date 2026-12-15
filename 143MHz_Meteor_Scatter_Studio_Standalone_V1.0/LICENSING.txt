@@ -1,0 +1,17 @@
+143MHz Meteor Scatter Studio V1.0 BETA (151226) - LICENSING
+
+Copyright (C) 2026 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic).
+
+143MHz Meteor Scatter Studio is free software: you can redistribute it and/or modify it under the terms of the GNU Affero
+General Public License version 3 as published by the Free Software Foundation (AGPL-3.0-only). The full text is in
+LICENSE.txt. It comes WITHOUT ANY WARRANTY; see DISCLAIMER.txt.
+
+What is covered: the flowgraphs (.grc) and everything embedded in them, the C++ library meteor_core, the Python modules,
+the Standalone launcher and engine, the installer scripts and the manuals. Parts from Andrew Thornett's other programs,
+under the same licence: the Standalone engine grlite (RadioScope / 1420MHz Galaxy Studio / 1420MHz Neural Studio).
+
+Third-party files carried with it keep their own licences: three.js r128 and OrbitControls (MIT licence,
+Copyright 2010-2021 three.js authors), inside ms_viewer_html and in lib/ of the 3D model. The Python packages
+(numpy, scipy, PyQt5, matplotlib, PyYAML, PyTorch) are not part of it and keep their own licences.
+
+If you change the program and let other people use it over a network, the AGPL asks you to offer them its source.

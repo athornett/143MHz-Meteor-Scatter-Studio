@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# 143MHz Meteor Scatter Studio Standalone - packages for an existing Python 3.10-3.13.
+# PyTorch is only needed for training a new network:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy>=1.24,<3
+scipy>=1.10,<2
+PyQt5>=5.15,<5.16
+pyyaml>=6,<7
+matplotlib>=3.7,<4

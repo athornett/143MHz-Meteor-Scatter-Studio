@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+radioscope_modules/
+cpp/*.obj
+cpp/*.exp
+cpp/*.lib
+offline/
+*.zip

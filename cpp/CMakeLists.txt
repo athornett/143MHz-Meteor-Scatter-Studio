@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+cmake_minimum_required(VERSION 3.16)
+project(meteor_core CXX)
+set(CMAKE_CXX_STANDARD 17)
+find_package(Threads REQUIRED)
+add_library(meteor_core SHARED meteor_core.cpp)
+target_link_libraries(meteor_core PRIVATE Threads::Threads)
+if(MSVC)
+  target_compile_options(meteor_core PRIVATE /O2 /fp:fast)
+else()
+  target_compile_options(meteor_core PRIVATE -O2 -ffast-math)
+endif()
+install(TARGETS meteor_core RUNTIME DESTINATION . LIBRARY DESTINATION .)

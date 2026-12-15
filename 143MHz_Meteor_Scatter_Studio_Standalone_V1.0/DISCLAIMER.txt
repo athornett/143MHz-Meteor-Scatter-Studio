@@ -1,0 +1,10 @@
+143MHz Meteor Scatter Studio V1.0 BETA (151226) - DISCLAIMER
+
+PERMANENT BETA. This is amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of
+any kind. No liability is accepted for any damage or loss from its use (to your data, computer or anything else), and its
+security is not guaranteed. Use it at your own risk.
+
+The geometry, the physics model, the neural network and the 3D model (in particular where the replay places echoes)
+are estimates from simplified assumptions - see the manual. Check them against your own judgement before relying on them.
+
+Please report problems and ideas: contact@astronomy.me.uk (astronomy.me.uk).
