@@ -1,4 +1,4 @@
-143MHz Meteor Scatter Studio V1.0 BETA (151226) - DISCLAIMER
+143MHz Meteor Scatter Studio V1.1 BETA (151226) - DISCLAIMER
 
 PERMANENT BETA. This is amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of
 any kind. No liability is accepted for any damage or loss from its use (to your data, computer or anything else), and its

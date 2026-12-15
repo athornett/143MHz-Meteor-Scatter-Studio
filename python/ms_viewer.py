@@ -40,7 +40,7 @@ LIBS = {
 }
 STATION = 'Lichfield Radio Observatory'
 RECEIVER = '143.050 MHz Moxon, Spectrum Lab'
-CREDIT = ('143MHz Meteor Scatter Studio V1.0 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
+CREDIT = ('143MHz Meteor Scatter Studio V1.1 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
           '(Anthropic). Free software, GNU AGPL-3.0. Coastlines are approximate; shower radiants and activity from the '
           'IMO working list (about); station position approximate.')
 # Coastlines (lon, lat), simplified by hand: Great Britain, Ireland, the coast from Spain to Denmark, the
@@ -102,7 +102,7 @@ def find_peaks(H, min_ratio=1.8):
     return out
 
 
-def build_data(ev, H, R, names, model, offsets=None):
+def build_data(ev, H, R, names, model, offsets=None, clock=None):
     """Everything the page needs, as one dict."""
     g, L, N = _sib('ms_geometry'), _sib('ms_logs'), _sib('ms_network')
     phys, nn, contrib = N.predict(model, H, R)
@@ -114,14 +114,9 @@ def build_data(ev, H, R, names, model, offsets=None):
     t0 = H.h0 * 3600.0
     base = L.carrier_baseline(ev)
     count = np.where(H.on, H.count, -1).astype(int)
-    if offsets:
-        best = min(offsets, key=offsets.get)
-        on = ('the physics fits best with no offset (deviance %.0f, against %.0f for local summer time), so the logs '
-              'are in UTC.' % (offsets[0.0], offsets[-1.0])) if best == 0.0 else (
-              'the physics fits a little better with the times moved by %+.0f h (deviance %.0f against %.0f at 0 h); '
-              'with this geometry and two years of data that is a hint, not proof.' % (best, offsets[best], offsets[0.0]))
-    else:
-        on = 'not checked.'
+    Lg, Nw = _sib('ms_logs'), _sib('ms_network')
+    on = ('the logs are read as %s and converted to UTC. Clock check: %s'
+          % (Lg.CLOCKS.get(clock or Lg.LOG_CLOCK, clock), Nw.offset_verdict(offsets)[2] if offsets else 'not run.'))
     mt = model['metrics'].get('test', {})
     note = ('Held-out months are the last 20 %% of the logs (from %s), never seen in fitting. Hourly counts are small '
             '(about two echoes an hour), so most of their scatter is chance; daily totals show the fit better.'

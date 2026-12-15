@@ -1,4 +1,4 @@
-143MHz Meteor Scatter Studio V1.0 BETA (151226) - LICENSING
+143MHz Meteor Scatter Studio V1.1 BETA (151226) - LICENSING
 
 Copyright (C) 2026 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic).
 

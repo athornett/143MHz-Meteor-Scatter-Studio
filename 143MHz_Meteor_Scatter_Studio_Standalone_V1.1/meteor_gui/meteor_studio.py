@@ -24,9 +24,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, 'grlite', 'compat'))   # gnuradio / pmt stand-ins
 sys.path.insert(0, HERE)
 
-DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.0.grc')
-SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.0_small_blocks.grc')
-VERSION = 'V1.0 BETA (15 Dec 2026)'
+DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.1.grc')
+SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.1_small_blocks.grc')
+VERSION = 'V1.1 BETA (15 Dec 2026)'
 os.environ.setdefault('MS_ROOT', os.path.dirname(ROOT))
 os.environ.setdefault('METEOR_CORE_DIR', os.path.join(ROOT, 'native'))
 
@@ -160,11 +160,15 @@ def selftest():
                 ev.append('%s,%s,1,-70,-95,%.1f,%.1f,%.1f' % (tt.strftime('%Y/%m/%d'), tt.strftime('%H:%M:%S'), snr, f, rng.exponential(0.8)))
         open(os.path.join(tmp, 'event_log_202603.csv'), 'w').write('\n'.join(ev))
         open(os.path.join(tmp, 'hourly_log_202603.csv'), 'w').write('\n'.join(hrs))
-        E = core.read_events(tmp)
-        H = core.hour_table(E, core.read_uptime(tmp))
+        E = core.read_events(tmp, None, 'utc')
+        H = core.hour_table(E, core.read_uptime(tmp, 'utc'))
         flagged = sorted(int(i) for i in np.nonzero(H.rfi)[0])
         print('  synthetic logs: %d echoes, interference hours found %s (should be [100, 101])' % (len(E), flagged))
         good &= flagged == [100, 101]
+        u = [core.local_to_utc(dt.datetime(*x), 'uk').strftime('%m-%d %H') for x in ((2026, 3, 29, 0), (2026, 3, 29, 2), (2026, 7, 1, 12), (2026, 10, 25, 1), (2026, 10, 25, 2))]
+        ok_c = u == ['03-29 00', '03-29 01', '07-01 11', '10-25 00', '10-25 02']
+        print('  UK local time to UTC: %s (%s)' % (', '.join(u), 'OK' if ok_c else 'WRONG'))
+        good &= ok_c
         print('  Self-test: %s' % ('OK' if good else 'FAILED'))
         return bool(good)
     except Exception:
@@ -173,7 +177,7 @@ def selftest():
         return False
 
 
-BUNDLED_GRC_SHA256 = {'143MHz_Meteor_Scatter_Studio_V1.0.grc': '4db1e722d7608f77a39ad05c34c188e7291ea7bfbd0fee8f95478e8ccf146b9e', '143MHz_Meteor_Scatter_Studio_V1.0_small_blocks.grc': 'd16a304aaa1d57286deec38c23109c457e7454a9cdee2f2109029d6c905625c2'}      # written by the package build
+BUNDLED_GRC_SHA256 = {'143MHz_Meteor_Scatter_Studio_V1.1.grc': 'cc80c99d76cca421eb7a9f54005ef977b8e853983947b440519828c7aae0de17', '143MHz_Meteor_Scatter_Studio_V1.1_small_blocks.grc': 'aadcab09ace8aa6d939a38e8430db1475c99871e6b6a8ce64335e6e599171943'}      # written by the package build
 
 
 def grc_trust(path):

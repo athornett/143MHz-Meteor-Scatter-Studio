@@ -7,14 +7,14 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(os.path.dirname(HERE), 'ref', '1420MHz_Neural_Studio_V1.1_Complete_141226')
 NS_SA = os.path.join(REF, '1420MHz_Neural_Studio_Standalone_V1.1')
-VER, DATE = 'V1.0', '151226'
+VER, DATE = 'V1.1', '151226'
 NAME = '143MHz_Meteor_Scatter_Studio'
 TITLE = '143MHz Meteor Scatter Studio'
 FULLVER = '%s BETA (%s)' % (VER, DATE)
 REL = '%s_%s_Complete_%s' % (NAME, VER, DATE)
 GRC = '%s_%s.grc' % (NAME, VER)
 GRC_S = '%s_%s_small_blocks.grc' % (NAME, VER)
-FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_0'
+FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_1'
 SMALL = ['ms_geometry', 'ms_native', 'ms_logs', 'ms_network', 'ms_viewer', 'ms_pipeline', 'ms_bundle']
 B = lambda n: open(os.path.join(HERE, 'blocks', n + '.py'), encoding='utf-8').read()
 
@@ -44,7 +44,10 @@ WHAT IT DOES
   * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,
     weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a
     correction on top of the physics from the source responses, the noise level and the time of day.
-  * Checks the time base of the logs: the physics fits best with UTC, not local summer time.
+  * Converts the logged times to UTC. Spectrum Lab writes the PC clock, which at LRO is UK local time (GMT in
+    winter, BST in summer); choose 'UTC all year' in the Run tab if your PC clock runs on UTC. A clock check
+    fits summer and winter separately: they should be best at the same time shift; if summer is best about an
+    hour earlier, the logs are on summer time and the setting is wrong.
   * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:
       Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where
                      reflections are possible this hour, the radiants as arrows, reflection paths and a replay of
@@ -60,7 +63,7 @@ WHAT IT DOES
 
 THE WINDOW
   Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver
-               position and the transmitter model; train the network or use a saved .msnn model; Run.
+               position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.
                Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).
   Results      daily echoes against the models, the average day by season, the share of each source.
   Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.
@@ -90,7 +93,7 @@ ASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)
   GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES
   (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction
   (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,
-  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are UTC.
+  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are converted to UTC (see 'Log times').
 
 WHAT THE RESULTS MEAN
   Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces
@@ -212,7 +215,7 @@ def note_text(small):
             'A tiny stream (ms_idle_src -> ms_idle_sink) gives the scheduler something to run; it does nothing.\n\n'
             'PERMANENT BETA. Amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of\n'
             'any kind. Use it at your own risk. Please report problems and ideas to contact@astronomy.me.uk.\n\n'
-            'VERSION HISTORY\n  V1.0  15 Dec 2026  First version.\n'
+            'VERSION HISTORY\n  V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;\n                    the clock check now fits summer and winter separately.\n  V1.0  15 Dec 2026  First version.\n'
             % (FULLVER, ' small blocks' if small else '', blocks))
 
 

@@ -37,7 +37,7 @@ class Result(object):
 
 
 def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=print, check_offset=True,
-        viewer=True, html=None, libs=None):
+        viewer=True, html=None, libs=None, log_clock=None):
     L, nat, N, V = _sib('ms_logs'), _sib('ms_native'), _sib('ms_network'), _sib('ms_viewer')
     g = _sib('ms_geometry')
     if geometry:
@@ -45,13 +45,17 @@ def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=p
     t0 = time.time()
     os.makedirs(out_dir, exist_ok=True)
     progress('Engine: %s' % nat.status())
-    ev = L.read_events(log_dir, progress)
-    H = L.hour_table(ev, L.read_uptime(log_dir))
+    clock = log_clock or L.LOG_CLOCK
+    progress('Log times read as %s, converted to UTC' % L.CLOCKS.get(clock, clock))
+    ev = L.read_events(log_dir, progress, clock)
+    H = L.hour_table(ev, L.read_uptime(log_dir, clock))
     S = L.summary(ev, H)
     progress('%d echoes, %s to %s; receiver on %d of %d hours; %d interference hours (%d false echoes) removed'
              % (S['events'], S['first'], S['last'], S['hours_on'], S['hours_span'], S['hours_rfi'], S['events_rfi']))
     R, names = N.responses(H, None, progress)
     offsets = N.time_offset_check(H, None, progress) if check_offset else None
+    if offsets:
+        progress('Clock check: ' + N.offset_verdict(offsets)[2])
     if model_path and not train:
         model = N.load(model_path)
         tr, va, te = N.split(H)
@@ -64,14 +68,15 @@ def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=p
     res = Result()
     res.events, res.hours, res.R, res.names, res.model, res.summary, res.offsets = ev, H, R, names, model, S, offsets
     res.model_path = model_path
-    rep = {'summary': S, 'metrics': model['metrics'], 'time_offset_deviance': offsets,
+    rep = {'summary': S, 'metrics': model['metrics'], 'log_clock': clock, 'time_offset_deviance': offsets,
+           'clock_check': N.offset_verdict(offsets)[2] if offsets else None,
            'physics_weights': dict(zip(names, model['w_physics'])), 'noise_gamma_per_dB': model.get('noise_gamma'),
            'engine': nat.status(), 'seconds': round(time.time() - t0, 1)}
     with open(os.path.join(out_dir, 'meteor_model_report.json'), 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1, default=str)
     res.report = rep
     if viewer:
-        data = V.build_data(ev, H, R, names, model, offsets)
+        data = V.build_data(ev, H, R, names, model, offsets, clock)
         res.peaks = data['peaks']
         res.viewer, missing = V.write_viewer(os.path.join(out_dir, '3D_model'), data, html=html, progress=progress, libs=libs)
         if missing:
@@ -88,5 +93,5 @@ if __name__ == '__main__':
         a.remove(mp)
     log_dir = a[0] if a else _sib('ms_logs').DEFAULT_LOG_DIR
     out = a[1] if len(a) > 1 else os.path.join(os.getcwd(), 'meteor_model_output')
-    r = run(log_dir, out, model_path=mp, train=mp is None)
+    r = run(log_dir, out, model_path=mp, train=mp is None, log_clock='utc' if '--utc' in sys.argv else None)
     print(json.dumps(r.report['metrics'], indent=1))

@@ -1,73 +1,93 @@
 {
  "summary": {
   "events": 40079,
-  "first": "2024-08-12 20:00",
+  "first": "2024-08-12 19:00",
   "last": "2026-12-14 11:00",
-  "hours_span": 20488,
-  "hours_on": 17659,
+  "hours_span": 20489,
+  "hours_on": 17657,
   "hours_rfi": 18,
   "events_rfi": 2963,
-  "mean_rate_clean": 2.1039623604104074,
-  "peak_hour": "2024-08-13 08:00",
+  "mean_rate_clean": 2.1042009184194117,
+  "peak_hour": "2024-08-13 07:00",
   "peak_count": 56
  },
  "metrics": {
   "train": {
    "hours": 10696,
-   "explained_physics": 0.2361,
-   "explained_network": 0.3449,
-   "r_daily_physics": 0.7978,
-   "r_daily_network": 0.8409,
-   "r_hourly_physics": 0.5501,
-   "r_hourly_network": 0.6529
+   "explained_physics": 0.2439,
+   "explained_network": 0.3427,
+   "r_daily_physics": 0.7983,
+   "r_daily_network": 0.8415,
+   "r_hourly_physics": 0.5567,
+   "r_hourly_network": 0.6593
   },
   "stop": {
-   "hours": 2849,
-   "explained_physics": 0.1114,
-   "explained_network": 0.214,
-   "r_daily_physics": 0.5641,
-   "r_daily_network": 0.6095,
-   "r_hourly_physics": 0.4314,
-   "r_hourly_network": 0.4724
+   "hours": 2848,
+   "explained_physics": 0.1313,
+   "explained_network": 0.2145,
+   "r_daily_physics": 0.5742,
+   "r_daily_network": 0.6133,
+   "r_hourly_physics": 0.4442,
+   "r_hourly_network": 0.47
   },
   "test": {
-   "hours": 4096,
-   "explained_physics": 0.2055,
-   "explained_network": 0.1926,
-   "r_daily_physics": 0.8022,
-   "r_daily_network": 0.7271,
-   "r_hourly_physics": 0.5682,
-   "r_hourly_network": 0.6249
+   "hours": 4095,
+   "explained_physics": 0.2164,
+   "explained_network": 0.1981,
+   "r_daily_physics": 0.8183,
+   "r_daily_network": 0.7153,
+   "r_hourly_physics": 0.5788,
+   "r_hourly_network": 0.6039
   }
  },
+ "log_clock": "uk",
  "time_offset_deviance": {
-  "-1.0": 37355.86342514816,
-  "0.0": 37915.3792975219,
-  "1.0": 39158.304909361876
+  "all": {
+   "-1.0": 37655.50433078242,
+   "-0.5": 37479.075137663094,
+   "0.0": 37553.73235460911,
+   "0.5": 37796.536433300396,
+   "1.0": 38216.38043536156
+  },
+  "summer": {
+   "-1.0": 18404.022653547305,
+   "-0.5": 18239.970390677892,
+   "0.0": 18271.302827021005,
+   "0.5": 18424.621683933776,
+   "1.0": 18715.282763938685
+  },
+  "winter": {
+   "-1.0": 18274.92032548398,
+   "-0.5": 18247.3769545026,
+   "0.0": 18271.073859051932,
+   "0.5": 18324.41681399119,
+   "1.0": 18409.87767300018
+  }
  },
+ "clock_check": "summer fits best at -0.5 h and winter at -0.5 h: the seasons agree, so the log clock setting is right. A common shift of half an hour is within the timing accuracy of the model.",
  "physics_weights": {
-  "HE": 0.3050905170882619,
-  "AH": 0.2984326300638752,
-  "NA": 0.014776765781617072,
-  "SA": 0.09418111780723366,
-  "NT": 0.9746816310888945,
-  "ST": 0.020118982267996934,
-  "QUA": 0.023545965445167343,
-  "LYR": 0.01504128533899241,
-  "ETA": 0.018620568752000098,
-  "ARI": 0.015744727008366453,
-  "ZPE": 0.01906857933616235,
-  "SDA": 0.010607983456250403,
-  "PER": 0.032820593826364715,
-  "DSX": 0.0043541895702914595,
-  "DRA": 0.002784041548642616,
-  "ORI": 0.012557995889170918,
-  "NTA": 0.015066447647576099,
-  "LEO": 0.004561324168012002,
-  "GEM": 0.07743350553690893,
-  "URS": 0.003851014788508617
+  "HE": 0.2235353836442824,
+  "AH": 0.3468785162262203,
+  "NA": 2.9514992878389006e-115,
+  "SA": 0.11876147928986544,
+  "NT": 1.0327556215330849,
+  "ST": 1.9354509442656263e-52,
+  "QUA": 0.022945551427144963,
+  "LYR": 0.017349360081263955,
+  "ETA": 0.020831012418065793,
+  "ARI": 0.011601518433503294,
+  "ZPE": 0.020142715687285564,
+  "SDA": 0.012140240438180653,
+  "PER": 0.03181998867611707,
+  "DSX": 2.4209725642346996e-293,
+  "DRA": 0.0,
+  "ORI": 0.012534909638241845,
+  "NTA": 1.7092243091025263e-45,
+  "LEO": 0.0010450507067022016,
+  "GEM": 0.07621697727074161,
+  "URS": 0.0013753707108473158
  },
- "noise_gamma_per_dB": -0.17517265643949262,
- "engine": "C++ meteor_core 1.0.0 (native\\meteor_core.dll)",
- "seconds": 36.3
+ "noise_gamma_per_dB": -0.17935878643318195,
+ "engine": "C++ meteor_core 1.0.0 (../native\\meteor_core.dll)",
+ "seconds": 83.5
 }

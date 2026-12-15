@@ -11,7 +11,7 @@ options:
     gen_linking: dynamic
     generate_options: qt_gui
     hier_block_src_path: '.:'
-    id: Meteor_Scatter_Studio_143MHz_V1_0_small
+    id: Meteor_Scatter_Studio_143MHz_V1_1
     max_nouts: '0'
     output_language: python
     placement: (0,0)
@@ -22,7 +22,7 @@ options:
     run_options: prompt
     sizing_mode: fixed
     thread_safe_setters: ''
-    title: 143MHz Meteor Scatter Studio V1.0 BETA (151226) small blocks
+    title: 143MHz Meteor Scatter Studio V1.1 BETA (151226)
     window_size: (1400,900)
   states:
     bus_sink: false
@@ -39,13 +39,13 @@ blocks:
   parameters:
     alias: ''
     note: |
-      =====  143MHZ METEOR SCATTER STUDIO  V1.0 BETA (151226) small blocks  =====
+      =====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====
       GRAVES (143.050 MHz) meteor echoes from the Spectrum Lab logs, the forward-scatter geometry of every hour,
       a physics model and a neural network of the meteor rate, and an interactive 3D model in the web browser.
       Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic).
 
       THE FLOWGRAPH: no receiver - the program works on the log files. The window (tabs Run, Results, Geometry,
-      Offline bundle, About) is built by the snippet ms_finish from the modules ms_geometry, ms_native, ms_logs, ms_network, ms_viewer, ms_pipeline, ms_bundle (the calculations), ms_core (all of them in one namespace), ms_gui (the
+      Offline bundle, About) is built by the snippet ms_finish from the modules ms_core (the calculations), ms_gui (the
       window), ms_viewer_html (the 3D page and its libraries) and ms_manual. The fast routines are in C++
       (native/meteor_core.dll beside this file); numpy is used when it is missing.
       A tiny stream (ms_idle_src -> ms_idle_sink) gives the scheduler something to run; it does nothing.
@@ -54,6 +54,8 @@ blocks:
       any kind. Use it at your own risk. Please report problems and ideas to contact@astronomy.me.uk.
 
       VERSION HISTORY
+        V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;
+                          the clock check now fits summer and winter separately.
         V1.0  15 Dec 2026  First version.
     comment: ''
   states:
@@ -69,7 +71,7 @@ blocks:
   id: variable
   parameters:
     alias: ''
-    value: '''V1.0 BETA'''
+    value: '''V1.1 BETA'''
     comment: ''
   states:
     bus_sink: false
@@ -80,11 +82,33 @@ blocks:
     - 120
     rotation: 0
     state: enabled
-- name: ms_geometry
+- name: ms_core
   id: epy_module
   parameters:
     alias: ''
-    source_code: |
+    source_code: |+
+      # SPDX-License-Identifier: AGPL-3.0-only
+      # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
+      """143MHz Meteor Scatter Studio - the calculations (block ms_core): the Spectrum Lab logs and interference, the
+      forward-scatter geometry (C++ meteor_core with a numpy twin), the physics model and the neural network, the 3D
+      model page and the offline bundle. In the small blocks flowgraph these are the blocks ms_geometry, ms_native, ms_logs, ms_network, ms_viewer, ms_pipeline, ms_bundle."""
+      import os as _os
+      import sys as _sys
+
+
+      class _NS(object):
+          pass
+
+
+      _ns = _NS()
+      _ns.__dict__ = globals()
+
+
+      def _sib(name):
+          """In this one-module version every part lives in this namespace."""
+          return _ns
+
+      # ============================== ms_geometry ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_geometry - the forward-scatter model in numpy (the twin of meteor_core.cpp),
@@ -100,7 +124,6 @@ blocks:
       import math
       import numpy as np
 
-      _THIS = 'ms_geometry'      # this module's block ID
 
       D2R = math.pi / 180.0
       RE = 6371.0
@@ -297,21 +320,9 @@ blocks:
                   if progress and i % 500 == 0:
                       progress('Geometry (numpy): %d of %d hours' % (i, len(jd)))
               return out
-    comment: 143MHz Meteor Scatter Studio - ms_geometry - the forward-scatter model in numpy (the twin of meteor_core.cpp),
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 200
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_native
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_native ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_native - the C++ library meteor_core (meteor_core.dll / libmeteor_core.so),
@@ -325,26 +336,6 @@ blocks:
       import sys
       import numpy as np
 
-      _THIS = 'ms_native'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID (see ms_logs)."""
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       USE_NATIVE = True
@@ -498,21 +489,9 @@ blocks:
               if l < len(sizes) - 2:
                   a = np.tanh(a) if act == 0 else (np.maximum(a, 0) if act == 1 else a / (1 + np.exp(-a)))
           return a
-    comment: 143MHz Meteor Scatter Studio - ms_native - the C++ library meteor_core (meteor_core.dll / libmeteor_core.so),
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 350
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_logs
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_logs ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_logs - reading the Spectrum Lab meteor logs and finding interference.
@@ -523,7 +502,9 @@ blocks:
         hourly_log_YYYYMM.csv  date, hour, count                 - one line per hour while Spectrum Lab was running; it is
                                                                    used here as the record of when the receiver was on
         RMOB-YYYYMM.dat, RMOB_Dur-YYYYMM.dat, daily_log_YYYYMM.csv are not needed (they repeat the same counts).
-      Times are taken as UTC (Spectrum Lab's 'time'); a different offset can be set (TIME_OFFSET_H).
+      Times: Spectrum Lab writes the time of the PC clock. At LRO that is UK local time (GMT in winter, BST in summer),
+      which the seasonal time check of the physics model shows clearly; LOG_CLOCK = 'uk' converts it to UTC. Use 'utc' if
+      the PC clock runs on UTC all year. TIME_OFFSET_H adds a further fixed offset.
       Builds on: ms_native (C++ hourly statistics, with a numpy fallback)."""
       import csv
       import glob
@@ -532,34 +513,32 @@ blocks:
       import datetime as _dt
       import numpy as np
 
-      _THIS = 'ms_logs'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID. GNU Radio Companion and the Standalone version
-          save each embedded module as <flowgraph id>_<block id>.py, so the block IDs of these modules must not change."""
-          import sys
-          import importlib
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       EPOCH = _dt.datetime(2000, 1, 1)          # hour numbers count from 2000-01-01 00:00 UTC
       JD_EPOCH = 2451544.5                      # Julian date of EPOCH
-      TIME_OFFSET_H = 0.0                       # added to the logged times to give UTC
+      TIME_OFFSET_H = 0.0                       # added to the logged times (after LOG_CLOCK) to give UTC
+      LOG_CLOCK = 'uk'                          # 'uk': PC clock on UK local time (GMT/BST); 'utc': PC clock on UTC
+      CLOCKS = {'uk': 'UK local time (GMT in winter, BST in summer)', 'utc': 'UTC all year'}
+
+
+      def _last_sunday(y, m):
+          d = _dt.datetime(y, m + 1, 1) - _dt.timedelta(days=1) if m < 12 else _dt.datetime(y, 12, 31)
+          return d - _dt.timedelta(days=(d.weekday() + 1) % 7)
+
+
+      def local_to_utc(t, clock=None):
+          """UTC datetime for a logged (PC clock) datetime. UK clocks go forward at 01:00 UTC on the last Sunday of March
+          and back at 01:00 UTC on the last Sunday of October; the repeated local hour in October is read as BST."""
+          clock = clock or LOG_CLOCK
+          if clock == 'uk':
+              on = _last_sunday(t.year, 3).replace(hour=2)       # local time when BST starts (01:00 UTC)
+              off = _last_sunday(t.year, 10).replace(hour=2)     # local time when BST ends (01:00 UTC)
+              if on <= t < off:
+                  return t - _dt.timedelta(hours=1)
+          elif clock != 'utc':
+              raise ValueError('log clock must be uk or utc, not %r' % clock)
+          return t
       DEFAULT_LOG_DIR = r'D:\Radio_Astro_Data\UKRAA 143-049MHz Meteor Data\logs'
 
 
@@ -584,14 +563,15 @@ blocks:
               return np.floor(self.t / 3600.0).astype(np.int64)
 
 
-      def _secs(d, t):
+      def _secs(d, t, clock=None):
           y, mo, da = (int(x) for x in d.split('/'))
           hh, mm, ss = (int(x) for x in t.split(':'))
-          return (_dt.datetime(y, mo, da, hh, mm, ss) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600.0
+          return (local_to_utc(_dt.datetime(y, mo, da, hh, mm, ss), clock) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600.0
 
 
-      def read_events(log_dir=DEFAULT_LOG_DIR, progress=None):
-          """Reads every event_log_*.csv. Lines that do not parse are skipped; exact repeats are dropped."""
+      def read_events(log_dir=DEFAULT_LOG_DIR, progress=None, clock=None):
+          """Reads every event_log_*.csv (times converted to UTC, see LOG_CLOCK). Lines that do not parse are skipped;
+          exact repeats are dropped."""
           rows, seen = [], set()
           files = sorted(glob.glob(os.path.join(log_dir, 'event_log_*.csv')))
           for i, fn in enumerate(files):
@@ -602,7 +582,7 @@ blocks:
                       if len(r) < 8:
                           continue
                       try:
-                          t = _secs(r[0].strip(), r[1].strip())
+                          t = _secs(r[0].strip(), r[1].strip(), clock)
                           v = (t, int(float(r[2])), float(r[3]), float(r[4]), float(r[5]), float(r[6]), float(r[7]))
                       except (ValueError, IndexError):
                           continue
@@ -616,7 +596,7 @@ blocks:
           return Events(a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 4], a[:, 5], a[:, 6])
 
 
-      def read_uptime(log_dir=DEFAULT_LOG_DIR):
+      def read_uptime(log_dir=DEFAULT_LOG_DIR, clock=None):
           """Set of hour numbers in which Spectrum Lab was running (from hourly_log_*.csv)."""
           hours = set()
           for fn in sorted(glob.glob(os.path.join(log_dir, 'hourly_log_*.csv'))):
@@ -630,7 +610,7 @@ blocks:
                       except ValueError:
                           continue
                       if 0 <= h < 24:
-                          s = (_dt.datetime(y, mo, da, h) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600
+                          s = (local_to_utc(_dt.datetime(y, mo, da, h), clock) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600
                           hours.add(int(np.floor(s / 3600.0)))
           return hours
 
@@ -728,21 +708,9 @@ blocks:
               'peak_hour': to_datetime(H.hour[np.argmax(np.where(good, H.count, -1))]).strftime('%Y-%m-%d %H:00'),
               'peak_count': int(np.max(np.where(good, H.count, 0))),
           }
-    comment: 143MHz Meteor Scatter Studio - ms_logs - reading the Spectrum Lab meteor logs and finding interference.
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 500
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_network
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_network ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_network - the physics-informed neural network of the hourly meteor rate.
@@ -767,26 +735,6 @@ blocks:
       import time
       import numpy as np
 
-      _THIS = 'ms_network'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID (see ms_logs)."""
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       MODEL_VERSION = 'msnn-1'
@@ -989,22 +937,53 @@ blocks:
           return out
 
 
+      SHIFTS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+
+
       def time_offset_check(H, geometry=None, progress=None):
-          """Which offset of the logged times best fits the physics (UTC should give 0; local summer time would give -1)."""
-          res = {}
-          tr = H.on & ~H.rfi
-          for s in (-1.0, 0.0, 1.0):
+          """How well the physics fits with the (UTC) times shifted, for summer (Apr-Sep) and winter (Oct-Mar) separately.
+          If the clock setting is right both seasons are best at the same shift; a PC clock on summer time read as UTC
+          makes summer best about one hour earlier than winter. Returns {'all'|'summer'|'winter': {shift: deviance}}."""
+          L = _sib('ms_logs')
+          mon = np.array([L.to_datetime(int(h)).month for h in H.hour])
+          good = H.on & ~H.rfi
+          masks = {'all': good, 'summer': good & (mon >= 4) & (mon <= 9), 'winter': good & ((mon <= 3) | (mon >= 10))}
+          res = dict((k, {}) for k in masks)
+          for s in SHIFTS:
               R, names = responses(H, geometry, None, shift_h=s)
-              A = R[tr] / np.maximum(R[tr].mean(0), 1e-12)
-              y = H.count[tr].astype(float)
-              w = np.ones(A.shape[1])
-              for _ in range(300):                 # multiplicative Poisson NNLS updates
-                  mu = A @ w + 1e-9
-                  w *= (A.T @ (y / mu)) / np.maximum(A.sum(0), 1e-12)
-              res[s] = _poisson_dev(y, A @ w + 1e-9)
+              for k, m in masks.items():
+                  if m.sum() < 200:
+                      continue
+                  A = R[m] / np.maximum(R[m].mean(0), 1e-12)
+                  y = H.count[m].astype(float)
+                  w = np.ones(A.shape[1])
+                  for _ in range(300):                 # multiplicative Poisson NNLS updates
+                      mu = A @ w + 1e-9
+                      w *= (A.T @ (y / mu)) / np.maximum(A.sum(0), 1e-12)
+                  res[k][s] = float(_poisson_dev(y, A @ w + 1e-9))
               if progress:
-                  progress('Time offset %+.0f h: deviance %.0f' % (s, res[s]))
+                  progress('Time shift %+.1f h: deviance %s' % (s, ', '.join('%s %.0f' % (k, res[k][s]) for k in res if s in res[k])))
           return res
+
+
+      def offset_verdict(res):
+          """Plain-English reading of time_offset_check: (best summer shift, best winter shift, text)."""
+          if not res or not res.get('summer') or not res.get('winter'):
+              return None, None, 'not checked (needs both summer and winter logs).'
+          bs = min(res['summer'], key=res['summer'].get)
+          bw = min(res['winter'], key=res['winter'].get)
+          if bs - bw <= -0.75:
+              txt = ('summer fits best %+.1f h and winter %+.1f h: summer is about an hour earlier, the mark of a clock on '
+                     'summer time. Set the log clock to UK local time.' % (bs, bw))
+          elif bs - bw >= 0.75:
+              txt = ('summer fits best %+.1f h and winter %+.1f h: summer is about an hour later, so the logs were probably '
+                     'converted from summer time twice. Set the log clock to UTC.' % (bs, bw))
+          else:
+              txt = ('summer fits best at %+.1f h and winter at %+.1f h: the seasons agree, so the log clock setting is right.'
+                     % (bs, bw))
+              if bs != 0 or bw != 0:
+                  txt += ' A common shift of half an hour is within the timing accuracy of the model.'
+          return bs, bw, txt
 
 
       def save(model, fn):
@@ -1018,21 +997,9 @@ blocks:
           if m.get('format') != MODEL_VERSION:
               raise ValueError('%s is not a 143MHz Meteor Scatter Studio model (.msnn)' % fn)
           return m
-    comment: 143MHz Meteor Scatter Studio - ms_network - the physics-informed neural network of the hourly meteor rate.
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 650
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_viewer
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_viewer ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_viewer - writes the interactive 3D model (a folder with index.html, data.js and
@@ -1047,26 +1014,6 @@ blocks:
       import webbrowser
       import numpy as np
 
-      _THIS = 'ms_viewer'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID (see ms_logs)."""
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       LIBS = {
@@ -1075,7 +1022,7 @@ blocks:
       }
       STATION = 'Lichfield Radio Observatory'
       RECEIVER = '143.050 MHz Moxon, Spectrum Lab'
-      CREDIT = ('143MHz Meteor Scatter Studio V1.0 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
+      CREDIT = ('143MHz Meteor Scatter Studio V1.1 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
                 '(Anthropic). Free software, GNU AGPL-3.0. Coastlines are approximate; shower radiants and activity from the '
                 'IMO working list (about); station position approximate.')
       # Coastlines (lon, lat), simplified by hand: Great Britain, Ireland, the coast from Spain to Denmark, the
@@ -1137,7 +1084,7 @@ blocks:
           return out
 
 
-      def build_data(ev, H, R, names, model, offsets=None):
+      def build_data(ev, H, R, names, model, offsets=None, clock=None):
           """Everything the page needs, as one dict."""
           g, L, N = _sib('ms_geometry'), _sib('ms_logs'), _sib('ms_network')
           phys, nn, contrib = N.predict(model, H, R)
@@ -1149,14 +1096,9 @@ blocks:
           t0 = H.h0 * 3600.0
           base = L.carrier_baseline(ev)
           count = np.where(H.on, H.count, -1).astype(int)
-          if offsets:
-              best = min(offsets, key=offsets.get)
-              on = ('the physics fits best with no offset (deviance %.0f, against %.0f for local summer time), so the logs '
-                    'are in UTC.' % (offsets[0.0], offsets[-1.0])) if best == 0.0 else (
-                    'the physics fits a little better with the times moved by %+.0f h (deviance %.0f against %.0f at 0 h); '
-                    'with this geometry and two years of data that is a hint, not proof.' % (best, offsets[best], offsets[0.0]))
-          else:
-              on = 'not checked.'
+          Lg, Nw = _sib('ms_logs'), _sib('ms_network')
+          on = ('the logs are read as %s and converted to UTC. Clock check: %s'
+                % (Lg.CLOCKS.get(clock or Lg.LOG_CLOCK, clock), Nw.offset_verdict(offsets)[2] if offsets else 'not run.'))
           mt = model['metrics'].get('test', {})
           note = ('Held-out months are the last 20 %% of the logs (from %s), never seen in fitting. Hourly counts are small '
                   '(about two echoes an hour), so most of their scatter is chance; daily totals show the fit better.'
@@ -1263,21 +1205,9 @@ blocks:
 
       def open_viewer(path):
           webbrowser.open('file:///' + os.path.abspath(path).replace('\\', '/'))
-    comment: 143MHz Meteor Scatter Studio - ms_viewer - writes the interactive 3D model (a folder with index.html, data.js and
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 800
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_pipeline
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_pipeline ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_pipeline - the whole job in one call: read the logs, find interference, run
@@ -1290,26 +1220,6 @@ blocks:
       import sys
       import time
 
-      _THIS = 'ms_pipeline'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID (see ms_logs)."""
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       class Result(object):
@@ -1317,7 +1227,7 @@ blocks:
 
 
       def run(log_dir, out_dir, model_path=None, train=True, geometry=None, progress=print, check_offset=True,
-              viewer=True, html=None, libs=None):
+              viewer=True, html=None, libs=None, log_clock=None):
           L, nat, N, V = _sib('ms_logs'), _sib('ms_native'), _sib('ms_network'), _sib('ms_viewer')
           g = _sib('ms_geometry')
           if geometry:
@@ -1325,13 +1235,17 @@ blocks:
           t0 = time.time()
           os.makedirs(out_dir, exist_ok=True)
           progress('Engine: %s' % nat.status())
-          ev = L.read_events(log_dir, progress)
-          H = L.hour_table(ev, L.read_uptime(log_dir))
+          clock = log_clock or L.LOG_CLOCK
+          progress('Log times read as %s, converted to UTC' % L.CLOCKS.get(clock, clock))
+          ev = L.read_events(log_dir, progress, clock)
+          H = L.hour_table(ev, L.read_uptime(log_dir, clock))
           S = L.summary(ev, H)
           progress('%d echoes, %s to %s; receiver on %d of %d hours; %d interference hours (%d false echoes) removed'
                    % (S['events'], S['first'], S['last'], S['hours_on'], S['hours_span'], S['hours_rfi'], S['events_rfi']))
           R, names = N.responses(H, None, progress)
           offsets = N.time_offset_check(H, None, progress) if check_offset else None
+          if offsets:
+              progress('Clock check: ' + N.offset_verdict(offsets)[2])
           if model_path and not train:
               model = N.load(model_path)
               tr, va, te = N.split(H)
@@ -1344,14 +1258,15 @@ blocks:
           res = Result()
           res.events, res.hours, res.R, res.names, res.model, res.summary, res.offsets = ev, H, R, names, model, S, offsets
           res.model_path = model_path
-          rep = {'summary': S, 'metrics': model['metrics'], 'time_offset_deviance': offsets,
+          rep = {'summary': S, 'metrics': model['metrics'], 'log_clock': clock, 'time_offset_deviance': offsets,
+                 'clock_check': N.offset_verdict(offsets)[2] if offsets else None,
                  'physics_weights': dict(zip(names, model['w_physics'])), 'noise_gamma_per_dB': model.get('noise_gamma'),
                  'engine': nat.status(), 'seconds': round(time.time() - t0, 1)}
           with open(os.path.join(out_dir, 'meteor_model_report.json'), 'w', encoding='utf-8') as fh:
               json.dump(rep, fh, indent=1, default=str)
           res.report = rep
           if viewer:
-              data = V.build_data(ev, H, R, names, model, offsets)
+              data = V.build_data(ev, H, R, names, model, offsets, clock)
               res.peaks = data['peaks']
               res.viewer, missing = V.write_viewer(os.path.join(out_dir, '3D_model'), data, html=html, progress=progress, libs=libs)
               if missing:
@@ -1361,30 +1276,9 @@ blocks:
           return res
 
 
-      if __name__ == '__main__':
-          a = [x for x in sys.argv[1:] if not x.startswith('--')]
-          mp = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else None
-          if mp in a:
-              a.remove(mp)
-          log_dir = a[0] if a else _sib('ms_logs').DEFAULT_LOG_DIR
-          out = a[1] if len(a) > 1 else os.path.join(os.getcwd(), 'meteor_model_output')
-          r = run(log_dir, out, model_path=mp, train=mp is None)
-          print(json.dumps(r.report['metrics'], indent=1))
-    comment: '143MHz Meteor Scatter Studio - ms_pipeline - the whole job in one call: read the logs, find interference, run'
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 950
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_bundle
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
+
+
+      # ============================== ms_bundle ==============================
       # SPDX-License-Identifier: AGPL-3.0-only
       # 143MHz Meteor Scatter Studio - Copyright (C) 2026 Andrew Thornett. GNU AGPL-3.0: see LICENSE.txt and LICENSING.txt.
       """143MHz Meteor Scatter Studio - ms_bundle - the offline bundle: a folder (and .zip) holding the program, the 3D
@@ -1403,26 +1297,6 @@ blocks:
       import urllib.request
       import zipfile
 
-      _THIS = 'ms_bundle'      # this module's block ID
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID (see ms_logs)."""
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
 
 
       MINIFORGE_URL = 'https://github.com/conda-forge/miniforge/releases/download/25.11.0-0/Miniforge3-Windows-x86_64.exe'
@@ -1536,69 +1410,13 @@ blocks:
           return zfn
 
 
-      if __name__ == '__main__':
-          args = [a for a in sys.argv[1:] if not a.startswith('--')]
-          if not args:
-              print(__doc__)
-              sys.exit(1)
-          print(make_offline_bundle(args[0], args[1] if len(args) > 1 else None, with_torch='--torch' in sys.argv))
-    comment: '143MHz Meteor Scatter Studio - ms_bundle - the offline bundle: a folder (and .zip) holding the program, the 3D'
+    comment: 'The calculations: logs, interference, geometry (C++), physics, neural network, 3D page, bundle.'
   states:
     bus_sink: false
     bus_source: false
     bus_structure: null
     coordinate:
-    - 1100
-    - 120
-    rotation: 0
-    state: enabled
-- name: ms_core
-  id: epy_module
-  parameters:
-    alias: ''
-    source_code: |
-      # SPDX-License-Identifier: AGPL-3.0-only
-      """143MHz Meteor Scatter Studio - all the calculations in one namespace (as the module ms_core of the GNU Radio
-      version), for the window."""
-
-      _THIS = 'ms_core'      # this module's block ID
-      import os
-
-
-      def _sib(name):
-          """Another embedded module of this flowgraph, by its block ID. GNU Radio Companion and the Standalone version
-          save each embedded module as <flowgraph id>_<block id>.py, so the block IDs of these modules must not change."""
-          import sys
-          import importlib
-          import importlib.util
-          me = __name__
-          pre = me[:-len(_THIS)] if me.endswith('_' + _THIS) else os.environ.get('EZG_MODULE_PREFIX', '')
-          for full in ([pre + name] if pre else []) + [name]:
-              if full in sys.modules:
-                  return sys.modules[full]
-          for full in ([pre + name] if pre else []) + [name]:
-              fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), full + '.py')
-              if os.path.exists(fn):
-                  spec = importlib.util.spec_from_file_location(full, fn)
-                  mod = importlib.util.module_from_spec(spec)
-                  sys.modules[full] = mod
-                  spec.loader.exec_module(mod)
-                  return mod
-          raise ImportError('embedded module "%s" not found - copy that block into this flowgraph too' % name)
-
-
-
-
-      _KEEP = ('_THIS', '_sib', '_KEEP', '_Here', '_here')
-      for _n in ['ms_geometry', 'ms_native', 'ms_logs', 'ms_network', 'ms_viewer', 'ms_pipeline', 'ms_bundle']:                      # every name of the blocks this one builds on
-          globals().update(dict((k, v) for k, v in vars(_sib(_n)).items() if not k.startswith('__') and k not in _KEEP))
-    comment: All the calculations in one namespace, for the window.
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate:
-    - 1250
+    - 200
     - 120
     rotation: 0
     state: enabled
@@ -1716,6 +1534,9 @@ blocks:
               self.s_lon = QtWidgets.QDoubleSpinBox(); self.s_lon.setDecimals(4); self.s_lon.setRange(-180, 180); self.s_lon.setValue(float(self.qs.value('lon', g['rx_lon'])))
               self._row(v, 'Receiver latitude (deg N)', self.s_lat)
               self._row(v, 'Receiver longitude (deg E)', self.s_lon)
+              self.c_clock = QtWidgets.QComboBox(); self.c_clock.addItems(['UK local time (GMT in winter, BST in summer)', 'UTC all year'])
+              self.c_clock.setCurrentIndex(1 if self.qs.value('clock', c.LOG_CLOCK) == 'utc' else 0)
+              self._row(v, 'Log times (PC clock)', self.c_clock)
               self.c_tx = QtWidgets.QComboBox(); self.c_tx.addItems(['GRAVES heard in every direction (sidelobes)', 'GRAVES southern beams only'])
               self._row(v, 'Transmitter model', self.c_tx)
               self.c_mode = QtWidgets.QComboBox(); self.c_mode.addItems(['Train the network on these logs', 'Use a saved model (.msnn)'])
@@ -1744,6 +1565,9 @@ blocks:
               self.logbox.appendPlainText('%s  %s' % (time.strftime('%H:%M:%S'), s))
               print('143MHz Meteor Scatter Studio:', s, flush=True)
 
+          def _clock(self):
+              return 'utc' if self.c_clock.currentIndex() == 1 else 'uk'
+
           def _geometry(self):
               return {'rx_az': self.s_az.value(), 'h_km': self.s_h.value(), 'rx_lat': self.s_lat.value(),
                       'rx_lon': self.s_lon.value(), 'tx_model': self.c_tx.currentIndex()}
@@ -1754,14 +1578,14 @@ blocks:
                   QtWidgets.QMessageBox.warning(self.win, 'Meteor Scatter Studio', 'The log folder does not exist:\n%s' % logs)
                   return
               for k, val in (('logs', logs), ('out', out), ('az', self.s_az.value()), ('lat', self.s_lat.value()),
-                             ('lon', self.s_lon.value()), ('model', self.e_model.text())):
+                             ('lon', self.s_lon.value()), ('model', self.e_model.text()), ('clock', self._clock())):
                   self.qs.setValue(k, val)
               use_saved = self.c_mode.currentIndex() == 1
               mp = self.e_model.text().strip() if use_saved else None
               if use_saved and not os.path.exists(mp or ''):
                   QtWidgets.QMessageBox.warning(self.win, 'Meteor Scatter Studio', 'Choose a saved .msnn model first.')
                   return
-              geo = self._geometry()
+              geo, clock = self._geometry(), self._clock()
               html = self.html_mod.page() if self.html_mod else None
               libs = self.html_mod.libs() if self.html_mod else None
               self.b_run.setEnabled(False)
@@ -1770,7 +1594,7 @@ blocks:
               def work():
                   try:
                       r = self.core.run(logs, out, model_path=mp, train=not use_saved, geometry=geo,
-                                        progress=lambda s: self.sig.log.emit(s), html=html, libs=libs)
+                                        progress=lambda s: self.sig.log.emit(s), html=html, libs=libs, log_clock=clock)
                       self.sig.done.emit(r, None)
                   except Exception as ex:
                       traceback.print_exc()
@@ -4133,7 +3957,7 @@ blocks:
       # SPDX-License-Identifier: AGPL-3.0-only
       """143MHz Meteor Scatter Studio - ms_manual - the manual (About tab)."""
       _THIS = 'ms_manual'
-      TEXT = '=====  143MHZ METEOR SCATTER STUDIO  V1.0 BETA (151226)  =====\nRadio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed\nneural network. Made for Lichfield Radio Observatory\'s 143.050 MHz Moxon and the Spectrum Lab meteor logger.\nAndrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.\n\nWHAT IT DOES\n  * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per\n    echo: date, time, number, peak signal, noise, SNR, peak audio frequency, duration - and hourly_log_YYYYMM.csv,\n    used as the record of when the receiver was on).\n  * Finds interference: hours with many more \'echoes\' than usual for that time of day, spread over hundreds of Hz\n    of audio frequency and with SNR just at the trigger level. Meteor echoes from GRAVES all return within a few\n    tens of Hz of the carrier, so shower peaks are kept.\n  * Works out the forward-scatter geometry for every hour: a trail at about 100 km reflects GRAVES into the Moxon\n    only where it is perpendicular to the bisector of the directions to the two stations. For each radiant this\n    gives a band over the meteor layer, weighted by the Moxon pattern, GRAVES gain, ranges and the flux through\n    the layer. Summed, it is the station\'s response to that radiant at that moment. This runs in C++\n    (meteor_core.dll), or numpy when the DLL is missing - the two agree to 1e-13.\n  * Sources: the six sporadic sources (helion, antihelion, north and south apex, north and south toroidal) and 14\n    showers (Quadrantids, Lyrids, eta Aquariids, Daytime Arietids, Daytime zeta Perseids, Southern delta\n    Aquariids, Perseids, Daytime Sextantids, Draconids, Orionids, Northern Taurids, Leonids, Geminids, Ursids).\n  * Physics model: rate = exp(gamma x (noise - typical noise)) x sum of w x response, fitted by Poisson maximum\n    likelihood. The weights w say how strongly each source is seen at your station; gamma how the echo count falls\n    as the receiver noise rises (the station\'s sensitivity).\n  * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,\n    weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a\n    correction on top of the physics from the source responses, the noise level and the time of day.\n  * Checks the time base of the logs: the physics fits best with UTC, not local summer time.\n  * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:\n      Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where\n                     reflections are possible this hour, the radiants as arrows, reflection paths and a replay of\n                     the logged echoes (placed where the geometry allows - one station cannot fix where a single\n                     echo was). Time slider, play, jump to shower peaks, Moxon bearing, layer height.\n      Two years      a landscape of echoes per hour: date along, hour of day across - observed, network,\n                     physics or observed minus network.\n      Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.\n      Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver\n                     noise; month x hour of day; the SNR - duration distribution.\n    Below the 3D view: daily echoes against the model, the average day by season, where your echoes come from\n    and how well the model predicts on months it never saw.\n\nTHE WINDOW\n  Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver\n               position and the transmitter model; train the network or use a saved .msnn model; Run.\n               Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).\n  Results      daily echoes against the models, the average day by season, the share of each source.\n  Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.\n  Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge\n               Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,\n               so the other computer needs no internet.\n  About        this manual.\n\nTHREE VERSIONS (the same program)\n  143MHz_Meteor_Scatter_Studio_V1.0_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.0.grc in GNU Radio Companion (3.10+)\n  143MHz_Meteor_Scatter_Studio_V1.0_small_blocks_GRC/  the same, its code split into small blocks (one per job)\n  143MHz_Meteor_Scatter_Studio_Standalone_V1.0/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...\n  GNU Radio versions: training needs PyTorch in GNU Radio\'s Python (python -m pip install torch --index-url\n  https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.\n\nTHE C++ LIBRARY\n  cpp/meteor_core.cpp: the geometry grid, the specular map, the hourly response of every radiant (threaded), solar\n  longitude and sidereal time, hourly event statistics and the network\'s forward pass. native/meteor_core.dll is\n  built with MSVC (cpp/build_windows.bat); cpp/build_linux.sh builds libmeteor_core.so. The program looks for it in\n  native/ beside itself, or in the folder named by METEOR_CORE_DIR.\n\nTHE COMMAND LINE\n  python python/ms_pipeline.py "<log folder>" "<output folder>" [--model saved.msnn]\n  python python/ms_bundle.py "<bundle folder>" "<output folder>" [--torch]\n\nASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)\n  GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES\n  (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction\n  (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,\n  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are UTC.\n\nWHAT THE RESULTS MEAN\n  Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces\n  daily totals well on months it never saw; the network adds hourly detail but learns the station\'s own history\n  too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.\n  The model\'s shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the\n  observed rising above the model - the \'Observed minus network\' landscape shows these.\n\nPERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.\nFeedback: contact@astronomy.me.uk\n'
+      TEXT = '=====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====\nRadio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed\nneural network. Made for Lichfield Radio Observatory\'s 143.050 MHz Moxon and the Spectrum Lab meteor logger.\nAndrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.\n\nWHAT IT DOES\n  * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per\n    echo: date, time, number, peak signal, noise, SNR, peak audio frequency, duration - and hourly_log_YYYYMM.csv,\n    used as the record of when the receiver was on).\n  * Finds interference: hours with many more \'echoes\' than usual for that time of day, spread over hundreds of Hz\n    of audio frequency and with SNR just at the trigger level. Meteor echoes from GRAVES all return within a few\n    tens of Hz of the carrier, so shower peaks are kept.\n  * Works out the forward-scatter geometry for every hour: a trail at about 100 km reflects GRAVES into the Moxon\n    only where it is perpendicular to the bisector of the directions to the two stations. For each radiant this\n    gives a band over the meteor layer, weighted by the Moxon pattern, GRAVES gain, ranges and the flux through\n    the layer. Summed, it is the station\'s response to that radiant at that moment. This runs in C++\n    (meteor_core.dll), or numpy when the DLL is missing - the two agree to 1e-13.\n  * Sources: the six sporadic sources (helion, antihelion, north and south apex, north and south toroidal) and 14\n    showers (Quadrantids, Lyrids, eta Aquariids, Daytime Arietids, Daytime zeta Perseids, Southern delta\n    Aquariids, Perseids, Daytime Sextantids, Draconids, Orionids, Northern Taurids, Leonids, Geminids, Ursids).\n  * Physics model: rate = exp(gamma x (noise - typical noise)) x sum of w x response, fitted by Poisson maximum\n    likelihood. The weights w say how strongly each source is seen at your station; gamma how the echo count falls\n    as the receiver noise rises (the station\'s sensitivity).\n  * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,\n    weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a\n    correction on top of the physics from the source responses, the noise level and the time of day.\n  * Converts the logged times to UTC. Spectrum Lab writes the PC clock, which at LRO is UK local time (GMT in\n    winter, BST in summer); choose \'UTC all year\' in the Run tab if your PC clock runs on UTC. A clock check\n    fits summer and winter separately: they should be best at the same time shift; if summer is best about an\n    hour earlier, the logs are on summer time and the setting is wrong.\n  * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:\n      Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where\n                     reflections are possible this hour, the radiants as arrows, reflection paths and a replay of\n                     the logged echoes (placed where the geometry allows - one station cannot fix where a single\n                     echo was). Time slider, play, jump to shower peaks, Moxon bearing, layer height.\n      Two years      a landscape of echoes per hour: date along, hour of day across - observed, network,\n                     physics or observed minus network.\n      Every echo     all the echoes as a cloud: date, hour of day, duration / Doppler / SNR, coloured by SNR.\n      Relationships  3D plots: duration x SNR x Doppler; echo rate against the apex response and the receiver\n                     noise; month x hour of day; the SNR - duration distribution.\n    Below the 3D view: daily echoes against the model, the average day by season, where your echoes come from\n    and how well the model predicts on months it never saw.\n\nTHE WINDOW\n  Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver\n               position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.\n               Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).\n  Results      daily echoes against the models, the average day by season, the share of each source.\n  Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.\n  Offline bundle  makes a folder and .zip to give to someone else: the program, your 3D model, the Miniforge\n               Python installer, the Python packages for Windows (and PyTorch if ticked) and the 3D library files,\n               so the other computer needs no internet.\n  About        this manual.\n\nTHREE VERSIONS (the same program)\n  143MHz_Meteor_Scatter_Studio_V1.1_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.1.grc in GNU Radio Companion (3.10+)\n  143MHz_Meteor_Scatter_Studio_V1.1_small_blocks_GRC/  the same, its code split into small blocks (one per job)\n  143MHz_Meteor_Scatter_Studio_Standalone_V1.1/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...\n  GNU Radio versions: training needs PyTorch in GNU Radio\'s Python (python -m pip install torch --index-url\n  https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.\n\nTHE C++ LIBRARY\n  cpp/meteor_core.cpp: the geometry grid, the specular map, the hourly response of every radiant (threaded), solar\n  longitude and sidereal time, hourly event statistics and the network\'s forward pass. native/meteor_core.dll is\n  built with MSVC (cpp/build_windows.bat); cpp/build_linux.sh builds libmeteor_core.so. The program looks for it in\n  native/ beside itself, or in the folder named by METEOR_CORE_DIR.\n\nTHE COMMAND LINE\n  python python/ms_pipeline.py "<log folder>" "<output folder>" [--model saved.msnn]\n  python python/ms_bundle.py "<bundle folder>" "<output folder>" [--torch]\n\nASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)\n  GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES\n  (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction\n  (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,\n  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are converted to UTC (see \'Log times\').\n\nWHAT THE RESULTS MEAN\n  Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces\n  daily totals well on months it never saw; the network adds hourly detail but learns the station\'s own history\n  too (settings and interference of 2024-25), so on new months it is about level with the physics, not better.\n  The model\'s shower weights are averages: a year when a shower is stronger (the 2026 Geminids) shows as the\n  observed rising above the model - the \'Observed minus network\' landscape shows these.\n\nPERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.\nFeedback: contact@astronomy.me.uk\n'
     comment: The manual.
   states:
     bus_sink: false

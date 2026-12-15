@@ -1,12 +1,14 @@
-143MHz Meteor Scatter Studio V1.0 BETA (151226) - RELEASE TEST REPORT
+143MHz Meteor Scatter Studio V1.1 BETA (151226) - RELEASE TEST REPORT
 Tested 15 Dec 2026 on Windows 10 Pro (Python 3.14, PyQt5 5.15, PyTorch 2.15 CPU; radioconda GNU Radio 3.10), on the
 packaged folders of this release, with the LRO logs 2024-08-12 to 2026-12-14 (40,079 echoes).
+V1.1: the logged times are converted from UK local time (GMT/BST) to UTC. In V1.0 they were read as UTC, and the
+seasonal clock check showed summer fitting best about an hour earlier than winter (a PC clock on BST).
 
 1. C++ library meteor_core.dll (MSVC 2022, /O2) against the numpy twin ..................................... OK
    reflection maps agree to 9e-14, hourly responses to 3e-11, network forward pass to 4e-16; C++ about 8x faster.
 2. meteor_studio.py --selftest (Standalone, packaged) ...................................................... OK
    packages found, window test OK, C++ = numpy, strongest reflection cell in France, synthetic logs: the injected
-   interference hours (100, 101) found and nothing else.
+   interference hours (100, 101) found and nothing else; UK local time to UTC across both clock changes correct.
 3. Both flowgraphs in the Standalone engine grlite (off-screen) ............................................ OK
    window with tabs Run, Results, Geometry, Offline bundle, About; the full pipeline run through each flowgraph's
    own embedded code with the saved model: 40,079 echoes, same metrics; 3D model written with its libraries taken
@@ -14,16 +16,18 @@ packaged folders of this release, with the LRO logs 2024-08-12 to 2026-12-14 (40
 4. Both flowgraphs in GNU Radio Companion's compiler grcc (radioconda 3.10) .................................. OK
    generated without errors (only GRC's usual "no throttle" notice; the flowgraph has no signal stream), and the
    generated programs run: "flowgraph started and running", C++ library found.
-5. Training on the LRO logs (5-network ensemble, early stopping) ........................................... OK
-   physics model, held-out months (Mar-Dec 2026): 20.6 % of hourly deviance explained, daily totals r = 0.80;
-   network: 19.3 %, daily r = 0.73, hourly r 0.62 (physics 0.57). Time-base check: UTC fits best.
+5. Training on the LRO logs (5-network ensemble, early stopping), times converted to UTC ........................ OK
+   clock check: summer and winter now both fit best at -0.5 h (in V1.0: summer -1 to -1.5 h, winter 0 to -0.5 h).
+   held-out months (26 Jun - 14 Dec 2026): physics 21.6 % of hourly deviance explained (V1.0 20.6 %), daily r 0.82
+   (0.80), hourly r 0.58 (0.57); network 19.8 %, daily r 0.72, hourly r 0.60. Physics noise factor -0.179 per dB.
 6. The 3D page (Chromium) .................................................................................. OK
    four views (Over France, Two years, Every echo, Relationships with four plots), playback, shower jumps, charts;
    no console errors.
 7. Offline bundle (with PyTorch) ............................................................................ OK
-   made with ms_bundle.py: Miniforge 25.11.0-0 (SHA-256 checked), 27 wheels for Windows / Python 3.12 (PyTorch
-   2.15 CPU included), three.js libraries, the program and your model; 329 MB, 319 MB zipped. Tested by
+   V1.1 bundle: this release plus the offline folder of the V1.0 bundle (same packages): Miniforge 25.11.0-0
+   (SHA-256 checked), 27 wheels for Windows / Python 3.12 (PyTorch 2.15 CPU), three.js libraries. Tested by
    installing Miniforge from the bundle into an empty temporary folder and the packages with pip --no-index (no
-   package downloads), then on that Python: --selftest OK; both flowgraphs in grlite OK (same results); a full
-   training run with the bundled PyTorch OK (98 s; held-out daily r 0.80 physics / 0.73 network). The installer
-   .bat itself was not run, so as not to change the shared EzRA_GUI Python runtime on this computer.
+   package downloads), then on that Python: --selftest OK and both flowgraphs in grlite OK. (pip reused a PyTorch
+   already in this PC's user folder, so the PyTorch wheel, the same file, was last install-tested with V1.0, where
+   a full training run on it worked.) The installer .bat
+   itself was not run, so as not to change the shared EzRA_GUI Python runtime on this computer.

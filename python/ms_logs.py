@@ -8,7 +8,9 @@ The logs are those written by the LRO conditional-actions file (Spectrum Lab, "L
   hourly_log_YYYYMM.csv  date, hour, count                 - one line per hour while Spectrum Lab was running; it is
                                                              used here as the record of when the receiver was on
   RMOB-YYYYMM.dat, RMOB_Dur-YYYYMM.dat, daily_log_YYYYMM.csv are not needed (they repeat the same counts).
-Times are taken as UTC (Spectrum Lab's 'time'); a different offset can be set (TIME_OFFSET_H).
+Times: Spectrum Lab writes the time of the PC clock. At LRO that is UK local time (GMT in winter, BST in summer),
+which the seasonal time check of the physics model shows clearly; LOG_CLOCK = 'uk' converts it to UTC. Use 'utc' if
+the PC clock runs on UTC all year. TIME_OFFSET_H adds a further fixed offset.
 Builds on: ms_native (C++ hourly statistics, with a numpy fallback)."""
 import csv
 import glob
@@ -44,7 +46,28 @@ def _sib(name):
 
 EPOCH = _dt.datetime(2000, 1, 1)          # hour numbers count from 2000-01-01 00:00 UTC
 JD_EPOCH = 2451544.5                      # Julian date of EPOCH
-TIME_OFFSET_H = 0.0                       # added to the logged times to give UTC
+TIME_OFFSET_H = 0.0                       # added to the logged times (after LOG_CLOCK) to give UTC
+LOG_CLOCK = 'uk'                          # 'uk': PC clock on UK local time (GMT/BST); 'utc': PC clock on UTC
+CLOCKS = {'uk': 'UK local time (GMT in winter, BST in summer)', 'utc': 'UTC all year'}
+
+
+def _last_sunday(y, m):
+    d = _dt.datetime(y, m + 1, 1) - _dt.timedelta(days=1) if m < 12 else _dt.datetime(y, 12, 31)
+    return d - _dt.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def local_to_utc(t, clock=None):
+    """UTC datetime for a logged (PC clock) datetime. UK clocks go forward at 01:00 UTC on the last Sunday of March
+    and back at 01:00 UTC on the last Sunday of October; the repeated local hour in October is read as BST."""
+    clock = clock or LOG_CLOCK
+    if clock == 'uk':
+        on = _last_sunday(t.year, 3).replace(hour=2)       # local time when BST starts (01:00 UTC)
+        off = _last_sunday(t.year, 10).replace(hour=2)     # local time when BST ends (01:00 UTC)
+        if on <= t < off:
+            return t - _dt.timedelta(hours=1)
+    elif clock != 'utc':
+        raise ValueError('log clock must be uk or utc, not %r' % clock)
+    return t
 DEFAULT_LOG_DIR = r'D:\Radio_Astro_Data\UKRAA 143-049MHz Meteor Data\logs'
 
 
@@ -69,14 +92,15 @@ class Events(object):
         return np.floor(self.t / 3600.0).astype(np.int64)
 
 
-def _secs(d, t):
+def _secs(d, t, clock=None):
     y, mo, da = (int(x) for x in d.split('/'))
     hh, mm, ss = (int(x) for x in t.split(':'))
-    return (_dt.datetime(y, mo, da, hh, mm, ss) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600.0
+    return (local_to_utc(_dt.datetime(y, mo, da, hh, mm, ss), clock) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600.0
 
 
-def read_events(log_dir=DEFAULT_LOG_DIR, progress=None):
-    """Reads every event_log_*.csv. Lines that do not parse are skipped; exact repeats are dropped."""
+def read_events(log_dir=DEFAULT_LOG_DIR, progress=None, clock=None):
+    """Reads every event_log_*.csv (times converted to UTC, see LOG_CLOCK). Lines that do not parse are skipped;
+    exact repeats are dropped."""
     rows, seen = [], set()
     files = sorted(glob.glob(os.path.join(log_dir, 'event_log_*.csv')))
     for i, fn in enumerate(files):
@@ -87,7 +111,7 @@ def read_events(log_dir=DEFAULT_LOG_DIR, progress=None):
                 if len(r) < 8:
                     continue
                 try:
-                    t = _secs(r[0].strip(), r[1].strip())
+                    t = _secs(r[0].strip(), r[1].strip(), clock)
                     v = (t, int(float(r[2])), float(r[3]), float(r[4]), float(r[5]), float(r[6]), float(r[7]))
                 except (ValueError, IndexError):
                     continue
@@ -101,7 +125,7 @@ def read_events(log_dir=DEFAULT_LOG_DIR, progress=None):
     return Events(a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 4], a[:, 5], a[:, 6])
 
 
-def read_uptime(log_dir=DEFAULT_LOG_DIR):
+def read_uptime(log_dir=DEFAULT_LOG_DIR, clock=None):
     """Set of hour numbers in which Spectrum Lab was running (from hourly_log_*.csv)."""
     hours = set()
     for fn in sorted(glob.glob(os.path.join(log_dir, 'hourly_log_*.csv'))):
@@ -115,7 +139,7 @@ def read_uptime(log_dir=DEFAULT_LOG_DIR):
                 except ValueError:
                     continue
                 if 0 <= h < 24:
-                    s = (_dt.datetime(y, mo, da, h) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600
+                    s = (local_to_utc(_dt.datetime(y, mo, da, h), clock) - EPOCH).total_seconds() + TIME_OFFSET_H * 3600
                     hours.add(int(np.floor(s / 3600.0)))
     return hours
 

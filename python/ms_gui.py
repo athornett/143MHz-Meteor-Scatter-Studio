@@ -107,6 +107,9 @@ class App(object):
         self.s_lon = QtWidgets.QDoubleSpinBox(); self.s_lon.setDecimals(4); self.s_lon.setRange(-180, 180); self.s_lon.setValue(float(self.qs.value('lon', g['rx_lon'])))
         self._row(v, 'Receiver latitude (deg N)', self.s_lat)
         self._row(v, 'Receiver longitude (deg E)', self.s_lon)
+        self.c_clock = QtWidgets.QComboBox(); self.c_clock.addItems(['UK local time (GMT in winter, BST in summer)', 'UTC all year'])
+        self.c_clock.setCurrentIndex(1 if self.qs.value('clock', c.LOG_CLOCK) == 'utc' else 0)
+        self._row(v, 'Log times (PC clock)', self.c_clock)
         self.c_tx = QtWidgets.QComboBox(); self.c_tx.addItems(['GRAVES heard in every direction (sidelobes)', 'GRAVES southern beams only'])
         self._row(v, 'Transmitter model', self.c_tx)
         self.c_mode = QtWidgets.QComboBox(); self.c_mode.addItems(['Train the network on these logs', 'Use a saved model (.msnn)'])
@@ -135,6 +138,9 @@ class App(object):
         self.logbox.appendPlainText('%s  %s' % (time.strftime('%H:%M:%S'), s))
         print('143MHz Meteor Scatter Studio:', s, flush=True)
 
+    def _clock(self):
+        return 'utc' if self.c_clock.currentIndex() == 1 else 'uk'
+
     def _geometry(self):
         return {'rx_az': self.s_az.value(), 'h_km': self.s_h.value(), 'rx_lat': self.s_lat.value(),
                 'rx_lon': self.s_lon.value(), 'tx_model': self.c_tx.currentIndex()}
@@ -145,14 +151,14 @@ class App(object):
             QtWidgets.QMessageBox.warning(self.win, 'Meteor Scatter Studio', 'The log folder does not exist:\n%s' % logs)
             return
         for k, val in (('logs', logs), ('out', out), ('az', self.s_az.value()), ('lat', self.s_lat.value()),
-                       ('lon', self.s_lon.value()), ('model', self.e_model.text())):
+                       ('lon', self.s_lon.value()), ('model', self.e_model.text()), ('clock', self._clock())):
             self.qs.setValue(k, val)
         use_saved = self.c_mode.currentIndex() == 1
         mp = self.e_model.text().strip() if use_saved else None
         if use_saved and not os.path.exists(mp or ''):
             QtWidgets.QMessageBox.warning(self.win, 'Meteor Scatter Studio', 'Choose a saved .msnn model first.')
             return
-        geo = self._geometry()
+        geo, clock = self._geometry(), self._clock()
         html = self.html_mod.page() if self.html_mod else None
         libs = self.html_mod.libs() if self.html_mod else None
         self.b_run.setEnabled(False)
@@ -161,7 +167,7 @@ class App(object):
         def work():
             try:
                 r = self.core.run(logs, out, model_path=mp, train=not use_saved, geometry=geo,
-                                  progress=lambda s: self.sig.log.emit(s), html=html, libs=libs)
+                                  progress=lambda s: self.sig.log.emit(s), html=html, libs=libs, log_clock=clock)
                 self.sig.done.emit(r, None)
             except Exception as ex:
                 traceback.print_exc()

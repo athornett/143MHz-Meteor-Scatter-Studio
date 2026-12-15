@@ -1,4 +1,4 @@
-=====  143MHZ METEOR SCATTER STUDIO  V1.0 BETA (151226)  =====
+=====  143MHZ METEOR SCATTER STUDIO  V1.1 BETA (151226)  =====
 Radio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed
 neural network. Made for Lichfield Radio Observatory's 143.050 MHz Moxon and the Spectrum Lab meteor logger.
 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.
@@ -24,7 +24,10 @@ WHAT IT DOES
   * Neural network (trained as in 1420MHz Neural Studio: PyTorch, early stopping on a separate set of weeks,
     weights kept in a portable model file, run by numpy or C++): an ensemble of five small networks learns a
     correction on top of the physics from the source responses, the noise level and the time of day.
-  * Checks the time base of the logs: the physics fits best with UTC, not local summer time.
+  * Converts the logged times to UTC. Spectrum Lab writes the PC clock, which at LRO is UK local time (GMT in
+    winter, BST in summer); choose 'UTC all year' in the Run tab if your PC clock runs on UTC. A clock check
+    fits summer and winter separately: they should be best at the same time shift; if summer is best about an
+    hour earlier, the logs are on summer time and the setting is wrong.
   * Writes an interactive 3D model (a folder: index.html, data.js, lib/) and opens it in your web browser:
       Over France    the Earth from Lichfield to GRAVES with the coast, the 100 km meteor layer glowing where
                      reflections are possible this hour, the radiants as arrows, reflection paths and a replay of
@@ -40,7 +43,7 @@ WHAT IT DOES
 
 THE WINDOW
   Run          choose the log folder and the output folder, the Moxon bearing, the layer height, the receiver
-               position and the transmitter model; train the network or use a saved .msnn model; Run.
+               position, the log clock (UK local time or UTC) and the transmitter model; train the network or use a saved .msnn model; Run.
                Output: meteor_rate_model.msnn (the model), meteor_model_report.json, 3D_model/ (the page).
   Results      daily echoes against the models, the average day by season, the share of each source.
   Geometry     a map of where trails can reflect GRAVES to you, for any time and any radiant.
@@ -50,9 +53,9 @@ THE WINDOW
   About        this manual.
 
 THREE VERSIONS (the same program)
-  143MHz_Meteor_Scatter_Studio_V1.0_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.0.grc in GNU Radio Companion (3.10+)
-  143MHz_Meteor_Scatter_Studio_V1.0_small_blocks_GRC/  the same, its code split into small blocks (one per job)
-  143MHz_Meteor_Scatter_Studio_Standalone_V1.0/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
+  143MHz_Meteor_Scatter_Studio_V1.1_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.1.grc in GNU Radio Companion (3.10+)
+  143MHz_Meteor_Scatter_Studio_V1.1_small_blocks_GRC/  the same, its code split into small blocks (one per job)
+  143MHz_Meteor_Scatter_Studio_Standalone_V1.1/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
   GNU Radio versions: training needs PyTorch in GNU Radio's Python (python -m pip install torch --index-url
   https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.
 
@@ -70,7 +73,7 @@ ASSUMPTIONS (change them in the Run tab, or GEOMETRY in ms_geometry)
   GRAVES 47.3480 N, 5.5151 E; Lichfield Radio Observatory 52.6814 N, 1.8264 W (approximate); Moxon aimed at GRAVES
   (133 deg), cardioid pattern with about 20 dB front-to-back, no ground lobes; GRAVES heard in every direction
   (its sidelobes); meteor layer 100 km; specular tolerance 2 deg; shower radiants fixed at their peak positions,
-  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are UTC.
+  activity 10^(-B |lambda - peak|) with IMO working-list values (about); logged times are converted to UTC (see 'Log times').
 
 WHAT THE RESULTS MEAN
   Counts are small (about two echoes an hour), so most hour-to-hour scatter is chance. The physics model reproduces

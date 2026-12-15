@@ -244,22 +244,53 @@ def evaluate(model, H, R, tr, va, te):
     return out
 
 
+SHIFTS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+
+
 def time_offset_check(H, geometry=None, progress=None):
-    """Which offset of the logged times best fits the physics (UTC should give 0; local summer time would give -1)."""
-    res = {}
-    tr = H.on & ~H.rfi
-    for s in (-1.0, 0.0, 1.0):
+    """How well the physics fits with the (UTC) times shifted, for summer (Apr-Sep) and winter (Oct-Mar) separately.
+    If the clock setting is right both seasons are best at the same shift; a PC clock on summer time read as UTC
+    makes summer best about one hour earlier than winter. Returns {'all'|'summer'|'winter': {shift: deviance}}."""
+    L = _sib('ms_logs')
+    mon = np.array([L.to_datetime(int(h)).month for h in H.hour])
+    good = H.on & ~H.rfi
+    masks = {'all': good, 'summer': good & (mon >= 4) & (mon <= 9), 'winter': good & ((mon <= 3) | (mon >= 10))}
+    res = dict((k, {}) for k in masks)
+    for s in SHIFTS:
         R, names = responses(H, geometry, None, shift_h=s)
-        A = R[tr] / np.maximum(R[tr].mean(0), 1e-12)
-        y = H.count[tr].astype(float)
-        w = np.ones(A.shape[1])
-        for _ in range(300):                 # multiplicative Poisson NNLS updates
-            mu = A @ w + 1e-9
-            w *= (A.T @ (y / mu)) / np.maximum(A.sum(0), 1e-12)
-        res[s] = _poisson_dev(y, A @ w + 1e-9)
+        for k, m in masks.items():
+            if m.sum() < 200:
+                continue
+            A = R[m] / np.maximum(R[m].mean(0), 1e-12)
+            y = H.count[m].astype(float)
+            w = np.ones(A.shape[1])
+            for _ in range(300):                 # multiplicative Poisson NNLS updates
+                mu = A @ w + 1e-9
+                w *= (A.T @ (y / mu)) / np.maximum(A.sum(0), 1e-12)
+            res[k][s] = float(_poisson_dev(y, A @ w + 1e-9))
         if progress:
-            progress('Time offset %+.0f h: deviance %.0f' % (s, res[s]))
+            progress('Time shift %+.1f h: deviance %s' % (s, ', '.join('%s %.0f' % (k, res[k][s]) for k in res if s in res[k])))
     return res
+
+
+def offset_verdict(res):
+    """Plain-English reading of time_offset_check: (best summer shift, best winter shift, text)."""
+    if not res or not res.get('summer') or not res.get('winter'):
+        return None, None, 'not checked (needs both summer and winter logs).'
+    bs = min(res['summer'], key=res['summer'].get)
+    bw = min(res['winter'], key=res['winter'].get)
+    if bs - bw <= -0.75:
+        txt = ('summer fits best %+.1f h and winter %+.1f h: summer is about an hour earlier, the mark of a clock on '
+               'summer time. Set the log clock to UK local time.' % (bs, bw))
+    elif bs - bw >= 0.75:
+        txt = ('summer fits best %+.1f h and winter %+.1f h: summer is about an hour later, so the logs were probably '
+               'converted from summer time twice. Set the log clock to UTC.' % (bs, bw))
+    else:
+        txt = ('summer fits best at %+.1f h and winter at %+.1f h: the seasons agree, so the log clock setting is right.'
+               % (bs, bw))
+        if bs != 0 or bw != 0:
+            txt += ' A common shift of half an hour is within the timing accuracy of the model.'
+    return bs, bw, txt
 
 
 def save(model, fn):

@@ -6,7 +6,8 @@ Andrew Thornett ([astronomy.me.uk](https://astronomy.me.uk)), with the assistanc
 
 ## What it does
 
-- Reads Spectrum Lab `event_log_YYYYMM.csv` / `hourly_log_YYYYMM.csv` files and removes interference bursts.
+- Reads Spectrum Lab `event_log_YYYYMM.csv` / `hourly_log_YYYYMM.csv` files, converts the PC-clock times to UTC (UK local time GMT/BST by default, or UTC all year) and removes interference bursts.
+- Checks the log clock: summer and winter are fitted separately and should be best at the same time shift.
 - Works out where trails at ~100 km can reflect GRAVES to the receiver (specular forward scatter), for 6 sporadic sources and 14 showers, hour by hour, in **C++** (`cpp/meteor_core.cpp`, with a numpy twin).
 - Fits a Poisson physics model (source strengths and receiver sensitivity) and trains an ensemble of small neural networks (PyTorch) on top.
 - Writes an interactive **3D model** for any web browser: the reflection band over France with a replay of logged echoes, a two-year landscape of hourly rates, a cloud of every echo, and 3D relationship plots.
@@ -23,10 +24,12 @@ Command line: `python python/ms_pipeline.py "<log folder>" "<output folder>" [--
 
 ## Example: LRO, Aug 2024 to Dec 2026
 
-`your_meteor_model/` holds the model trained on 40,079 echoes logged at LRO and its 3D page (open `your_meteor_model/3D_model/index.html`). On months held out from fitting, the physics model reproduces daily totals with r = 0.80; the network is about level with it (see `RELEASE_TEST_REPORT.txt`).
+`your_meteor_model/` holds the model trained on 40,079 echoes logged at LRO and its 3D page (open `your_meteor_model/3D_model/index.html`). On the six months held out from fitting (26 Jun to 14 Dec 2026), the physics model reproduces daily totals with r = 0.82; the network is about level with it (see `RELEASE_TEST_REPORT.txt`).
+
+**V1.1:** the LRO logs turned out to be on UK local time (BST in summer): read as UTC, summer fitted best an hour earlier than winter. V1.1 converts them to UTC; the seasons now agree and the held-out fit improved.
 
 ## Downloads
 
-The [V1.0 release](../../releases) has the complete package as a zip, and an **offline bundle** (Windows 64-bit, ~319 MB) that installs everything, PyTorch included, with no internet. Make your own with `_0_MAKE_OFFLINE_BUNDLE.bat` or the program's Offline bundle tab.
+The [latest release](../../releases/latest) has the complete package as a zip, and an **offline bundle** (Windows 64-bit, ~319 MB) that installs everything, PyTorch included, with no internet. Make your own with `_0_MAKE_OFFLINE_BUNDLE.bat` or the program's Offline bundle tab.
 
 Manuals: [`Manuals/`](Manuals) and [README.txt](README.txt).
