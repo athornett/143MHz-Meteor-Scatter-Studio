@@ -940,6 +940,6 @@
   "URS": 0.0013753707108473158
  },
  "noise_gamma_per_dB": -0.17935878643318195,
- "engine": "C++ meteor_core 1.0.0 (../native\\meteor_core.dll)",
- "seconds": 97.1
+ "engine": "C++ meteor_core 1.0.0 (D:\\Claude Code Projects\\143MHz Meteor Scatter Studio\\build\\native\\meteor_core.dll)",
+ "seconds": 64.4
 }

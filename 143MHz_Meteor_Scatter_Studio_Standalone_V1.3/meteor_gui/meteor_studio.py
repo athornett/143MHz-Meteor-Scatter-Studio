@@ -3,7 +3,7 @@
 """143MHz Meteor Scatter Studio Standalone - runs the 143MHz Meteor Scatter Studio flowgraph without GNU Radio.
 
 Author: Andrew Thornett, with the assistance of Claude AI (Anthropic).
-This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.2 / RadioScope Standalone
+This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.3 / RadioScope Standalone
 (Andrew Thornett).
 
 Usage:
@@ -24,9 +24,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, 'grlite', 'compat'))   # gnuradio / pmt stand-ins
 sys.path.insert(0, HERE)
 
-DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2.grc')
-SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2_small_blocks.grc')
-VERSION = 'V1.2 BETA (15 Dec 2026)'
+DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.3.grc')
+SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.3_small_blocks.grc')
+VERSION = 'V1.3 BETA, experimental (16 Dec 2026)'
 os.environ.setdefault('MS_ROOT', os.path.dirname(ROOT))
 os.environ.setdefault('METEOR_CORE_DIR', os.path.join(ROOT, 'native'))
 
@@ -185,7 +185,7 @@ def selftest():
         return False
 
 
-BUNDLED_GRC_SHA256 = {'143MHz_Meteor_Scatter_Studio_V1.2.grc': '5a93ce2321abd124eb1e5044eb49bd27c8148f6f3034c9a89f4de27067008809', '143MHz_Meteor_Scatter_Studio_V1.2_small_blocks.grc': 'd3f5209e0a51ff16dee50a3f20aac96a514c6883bfd0ce5e926fa473815a7456'}      # written by the package build
+BUNDLED_GRC_SHA256 = {'143MHz_Meteor_Scatter_Studio_V1.3.grc': 'd1e525c574e48fd9f5684d00647ed9047ab18dd3dc0053e9cdf5433f938ca0ab', '143MHz_Meteor_Scatter_Studio_V1.3_small_blocks.grc': '5f6c842bd84aa5e72e5314efeab9a39dfaa5c80605904591f1eb0adf3c11eaf2'}      # written by the package build
 
 
 def grc_trust(path):

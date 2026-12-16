@@ -40,7 +40,7 @@ LIBS = {
 }
 STATION = 'Lichfield Radio Observatory'
 RECEIVER = '143.050 MHz Moxon, Spectrum Lab'
-CREDIT = ('143MHz Meteor Scatter Studio V1.2 BETA - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
+CREDIT = ('143MHz Meteor Scatter Studio V1.3 BETA (experimental) - Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
           '(Anthropic). Free software, GNU AGPL-3.0. Coastlines are approximate; shower radiants and activity from the '
           'IMO working list (about); station position approximate.')
 # Coastlines (lon, lat), simplified by hand: Great Britain, Ireland, the coast from Spain to Denmark, the

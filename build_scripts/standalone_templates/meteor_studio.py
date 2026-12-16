@@ -3,7 +3,7 @@
 """143MHz Meteor Scatter Studio Standalone - runs the 143MHz Meteor Scatter Studio flowgraph without GNU Radio.
 
 Author: Andrew Thornett, with the assistance of Claude AI (Anthropic).
-This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.2 / RadioScope Standalone
+This launcher and the engine (grlite) come from 143MHz Meteor Scatter Studio Standalone V1.3 / RadioScope Standalone
 (Andrew Thornett).
 
 Usage:
@@ -24,9 +24,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, 'grlite', 'compat'))   # gnuradio / pmt stand-ins
 sys.path.insert(0, HERE)
 
-DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2.grc')
-SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.2_small_blocks.grc')
-VERSION = 'V1.2 BETA (15 Dec 2026)'
+DEFAULT_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.3.grc')
+SMALL_BLOCKS_GRC = os.path.join(ROOT, '143MHz_Meteor_Scatter_Studio_V1.3_small_blocks.grc')
+VERSION = 'V1.3 BETA, experimental (16 Dec 2026)'
 os.environ.setdefault('MS_ROOT', os.path.dirname(ROOT))
 os.environ.setdefault('METEOR_CORE_DIR', os.path.join(ROOT, 'native'))
 

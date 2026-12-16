@@ -5,23 +5,32 @@ import base64, datetime, hashlib, json, os, re, shutil, sys, textwrap, zipfile, 
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REF = os.path.join(os.path.dirname(HERE), 'ref', '1420MHz_Neural_Studio_V1.1_Complete_141226')
+REF = os.path.join(HERE, 'ref_other_projects', '1420MHz_Neural_Studio_V1.1_Complete_141226')
 NS_SA = os.path.join(REF, '1420MHz_Neural_Studio_Standalone_V1.1')
-VER, DATE = 'V1.2', '151226'
+VER, DATE = 'V1.3', '161226'
 NAME = '143MHz_Meteor_Scatter_Studio'
 TITLE = '143MHz Meteor Scatter Studio'
 FULLVER = '%s BETA (%s)' % (VER, DATE)
 REL = '%s_%s_Complete_%s' % (NAME, VER, DATE)
 GRC = '%s_%s.grc' % (NAME, VER)
 GRC_S = '%s_%s_small_blocks.grc' % (NAME, VER)
-FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_2'
+FG_ID = 'Meteor_Scatter_Studio_143MHz_V1_3'
 SMALL = ['ms_geometry', 'ms_native', 'ms_logs', 'ms_network', 'ms_viewer', 'ms_pipeline', 'ms_bundle']
+EXP_TEXT = 'EXPERIMENTAL. 143MHz Meteor Scatter Studio is an experimental machine-learning project. Its physics model and neural\nnetworks learn from a limited set of meteor echoes logged at one observatory, and what they report are approximations\nthat can be imprecise or wrong. They are not an authoritative account of meteor astronomy or of the meteor showers,\nand they are not new measurements. Where they agree with established meteor science, that is a check on the method;\nwhere they disagree, the likeliest cause is the method or the data, not a discovery. For anything important, rely on\nestablished meteor science (for example the IMO shower calendar) and the peer-reviewed literature.\n'
 B = lambda n: open(os.path.join(HERE, 'blocks', n + '.py'), encoding='utf-8').read()
 
 MANUAL = """=====  143MHZ METEOR SCATTER STUDIO  %(v)s  =====
 Radio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed
 neural network. Made for Lichfield Radio Observatory's 143.050 MHz Moxon and the Spectrum Lab meteor logger.
 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.
+
+STATUS: EXPERIMENTAL
+  143MHz Meteor Scatter Studio is an experimental machine-learning project. Its physics model and neural
+  networks learn from a limited set of meteor echoes logged at one observatory, and what they report are approximations
+  that can be imprecise or wrong. They are not an authoritative account of meteor astronomy or of the meteor showers,
+  and they are not new measurements. Where they agree with established meteor science, that is a check on the method;
+  where they disagree, the likeliest cause is the method or the data, not a discovery. For anything important, rely on
+  established meteor science (for example the IMO shower calendar) and the peer-reviewed literature.
 
 WHAT IT DOES
   * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per
@@ -113,7 +122,7 @@ WHAT THE RESULTS MEAN
   Meteor rates: the matching is by date only. A peak marked ? matches no shower in the list (it may be a minor
   shower, interference that got through, or chance); a match is a likely shower, not a proof.
 
-PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
+EXPERIMENTAL, PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
 Feedback: contact@astronomy.me.uk
 """ % {'v': FULLVER, 'n': NAME, 'v0': VER, 'grc': GRC}
 
@@ -224,9 +233,11 @@ def note_text(small):
             'window), ms_viewer_html (the 3D page and its libraries) and ms_manual. The fast routines are in C++\n'
             '(native/meteor_core.dll beside this file); numpy is used when it is missing.\n'
             'A tiny stream (ms_idle_src -> ms_idle_sink) gives the scheduler something to run; it does nothing.\n\n'
+            'STATUS: EXPERIMENTAL. An experimental machine-learning project: its results are approximations that can be\n'
+            'imprecise or wrong, not an authoritative account of meteor astronomy - see DISCLAIMER.txt.\n\n'
             'PERMANENT BETA. Amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of\n'
             'any kind. Use it at your own risk. Please report problems and ideas to contact@astronomy.me.uk.\n\n'
-            'VERSION HISTORY\n  V1.2  15 Dec 2026  Meteor rates over time: the daily rate against the sporadic background, peaks\n                    matched to showers, every shower in every year; a Meteor rates tab and a Year by year 3D view.\n  V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;\n                    the clock check now fits summer and winter separately.\n  V1.0  15 Dec 2026  First version.\n'
+            'VERSION HISTORY\n  V1.3  16 Dec 2026  Marked experimental: Status notice in the About tab, manuals, DISCLAIMER and 3D page.\n  V1.2  15 Dec 2026  Meteor rates over time: the daily rate against the sporadic background, peaks\n                    matched to showers, every shower in every year; a Meteor rates tab and a Year by year 3D view.\n  V1.1  15 Dec 2026  Log times converted from UK local time (GMT/BST) to UTC, with a Log times setting;\n                    the clock check now fits summer and winter separately.\n  V1.0  15 Dec 2026  First version.\n'
             % (FULLVER, ' small blocks' if small else '', blocks))
 
 
@@ -315,12 +326,12 @@ def text_files(dst):
     lic = open(os.path.join(REF, 'LICENSE.txt'), encoding='utf-8').read()
     open(os.path.join(dst, 'LICENSE.txt'), 'w', encoding='utf-8').write(lic)
     open(os.path.join(dst, 'DISCLAIMER.txt'), 'w', encoding='utf-8').write(
-        '%s %s - DISCLAIMER\n\nPERMANENT BETA. This is amateur-produced software, given free in the hope that it is useful, '
+        ('%s %s - DISCLAIMER\n\n' % (TITLE, FULLVER)) + EXP_TEXT + ('\nPERMANENT BETA. This is amateur-produced software, given free in the hope that it is useful, '
         'with NO GUARANTEE of\nany kind. No liability is accepted for any damage or loss from its use (to your data, '
         'computer or anything else), and its\nsecurity is not guaranteed. Use it at your own risk.\n\nThe geometry, '
         'the physics model, the neural network and the 3D model (in particular where the replay places echoes)\nare '
         'estimates from simplified assumptions - see the manual. Check them against your own judgement before relying '
-        'on them.\n\nPlease report problems and ideas: contact@astronomy.me.uk (astronomy.me.uk).\n' % (TITLE, FULLVER))
+        'on them.\n\nPlease report problems and ideas: contact@astronomy.me.uk (astronomy.me.uk).\n'))
     open(os.path.join(dst, 'LICENSING.txt'), 'w', encoding='utf-8').write(
         '%s %s - LICENSING\n\nCopyright (C) 2026 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI '
         '(Anthropic).\n\n%s is free software: you can redistribute it and/or modify it under the terms of the GNU '
@@ -342,6 +353,8 @@ def manual_docx(fn, small_guide=False):
     d = docx.Document()
     d.add_heading('%s %s%s' % (TITLE, FULLVER, ' - small blocks Block Guide' if small_guide else ' - Manual'), 0)
     if small_guide:
+        d.add_heading('Status: Experimental', 1)
+        d.add_paragraph(' '.join(EXP_TEXT.replace('EXPERIMENTAL. ', '').split()) + ' See DISCLAIMER.txt.')
         d.add_paragraph('The small blocks flowgraph splits the calculations into one embedded Python module per job. '
                         'Each finds the others by block ID (so the IDs must not change); ms_core gathers them into '
                         'one namespace for the window.')

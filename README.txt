@@ -1,7 +1,15 @@
-=====  143MHZ METEOR SCATTER STUDIO  V1.2 BETA (151226)  =====
+=====  143MHZ METEOR SCATTER STUDIO  V1.3 BETA (161226)  =====
 Radio meteor scatter from the GRAVES space-surveillance radar (143.050 MHz), modelled in 3D, with a physics-informed
 neural network. Made for Lichfield Radio Observatory's 143.050 MHz Moxon and the Spectrum Lab meteor logger.
 Andrew Thornett (astronomy.me.uk), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0.
+
+STATUS: EXPERIMENTAL
+  143MHz Meteor Scatter Studio is an experimental machine-learning project. Its physics model and neural
+  networks learn from a limited set of meteor echoes logged at one observatory, and what they report are approximations
+  that can be imprecise or wrong. They are not an authoritative account of meteor astronomy or of the meteor showers,
+  and they are not new measurements. Where they agree with established meteor science, that is a check on the method;
+  where they disagree, the likeliest cause is the method or the data, not a discovery. For anything important, rely on
+  established meteor science (for example the IMO shower calendar) and the peer-reviewed literature.
 
 WHAT IT DOES
   * Reads the Spectrum Lab logs written by the LRO conditional-actions file (event_log_YYYYMM.csv - one line per
@@ -62,9 +70,9 @@ THE WINDOW
   About        this manual.
 
 THREE VERSIONS (the same program)
-  143MHz_Meteor_Scatter_Studio_V1.2_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.2.grc in GNU Radio Companion (3.10+)
-  143MHz_Meteor_Scatter_Studio_V1.2_small_blocks_GRC/  the same, its code split into small blocks (one per job)
-  143MHz_Meteor_Scatter_Studio_Standalone_V1.2/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
+  143MHz_Meteor_Scatter_Studio_V1.3_GRC/               open 143MHz_Meteor_Scatter_Studio_V1.3.grc in GNU Radio Companion (3.10+)
+  143MHz_Meteor_Scatter_Studio_V1.3_small_blocks_GRC/  the same, its code split into small blocks (one per job)
+  143MHz_Meteor_Scatter_Studio_Standalone_V1.3/        no GNU Radio needed: run _1_INSTALL_... once, then _2_RUN_...
   GNU Radio versions: training needs PyTorch in GNU Radio's Python (python -m pip install torch --index-url
   https://download.pytorch.org/whl/cpu). With a saved .msnn model, nothing extra is needed.
 
@@ -93,5 +101,5 @@ WHAT THE RESULTS MEAN
   Meteor rates: the matching is by date only. A peak marked ? matches no shower in the list (it may be a minor
   shower, interference that got through, or chance); a match is a likely shower, not a proof.
 
-PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
+EXPERIMENTAL, PERMANENT BETA - see DISCLAIMER.txt. Licence: LICENSE.txt and LICENSING.txt.
 Feedback: contact@astronomy.me.uk

@@ -1,4 +1,4 @@
-143MHz Meteor Scatter Studio V1.2 BETA (151226) - DISCLAIMER
+143MHz Meteor Scatter Studio V1.3 BETA (161226) - DISCLAIMER
 
 EXPERIMENTAL. 143MHz Meteor Scatter Studio is an experimental machine-learning project. Its physics model and neural
 networks learn from a limited set of meteor echoes logged at one observatory, and what they report are approximations

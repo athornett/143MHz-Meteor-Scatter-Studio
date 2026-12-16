@@ -20,15 +20,17 @@ Andrew Thornett ([astronomy.me.uk](https://astronomy.me.uk)), with the assistanc
 
 | Folder | How to run |
 |---|---|
-| `143MHz_Meteor_Scatter_Studio_V1.2_GRC/` | Open the `.grc` in GNU Radio Companion 3.10+ |
-| `143MHz_Meteor_Scatter_Studio_V1.2_small_blocks_GRC/` | The same, split into small blocks (see the Block Guide) |
-| `143MHz_Meteor_Scatter_Studio_Standalone_V1.2/` | No GNU Radio: run `_1_INSTALL_...bat` once, then `_2_RUN_...bat` |
+| `143MHz_Meteor_Scatter_Studio_V1.3_GRC/` | Open the `.grc` in GNU Radio Companion 3.10+ |
+| `143MHz_Meteor_Scatter_Studio_V1.3_small_blocks_GRC/` | The same, split into small blocks (see the Block Guide) |
+| `143MHz_Meteor_Scatter_Studio_Standalone_V1.3/` | No GNU Radio: run `_1_INSTALL_...bat` once, then `_2_RUN_...bat` |
 
 Command line: `python python/ms_pipeline.py "<log folder>" "<output folder>" [--model saved.msnn]`
 
 ## Example: LRO, Aug 2024 to Dec 2026
 
 `your_meteor_model/` holds the model trained on 40,079 echoes logged at LRO and its 3D page (open `your_meteor_model/3D_model/index.html`). On the six months held out from fitting (26 Jun to 14 Dec 2026), the physics model reproduces daily totals with r = 0.82; the network is about level with it (see `RELEASE_TEST_REPORT.txt`).
+
+**V1.3:** marked experimental: a Status notice in the program's About tab, the manuals and every DISCLAIMER.txt. The calculations and the model are unchanged from V1.2.
 
 **V1.2:** meteor rates over time with the showers identified (a Meteor rates tab, a Year by year 3D view, a labelled rates chart and a table of every shower in every year). At LRO, 26 days stand clearly above the background; 17 match a shower. The strongest: Geminids 14 Dec 2026 (28 echoes/h, 8x background), Quadrantids 2025 and 2026, Perseids 2024.
 

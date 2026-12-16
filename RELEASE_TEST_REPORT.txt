@@ -1,6 +1,9 @@
-143MHz Meteor Scatter Studio V1.2 BETA (151226) - RELEASE TEST REPORT
-Tested 15 Dec 2026 on Windows 10 Pro (Python 3.14, PyQt5 5.15, PyTorch 2.15 CPU; radioconda GNU Radio 3.10), on the
+143MHz Meteor Scatter Studio V1.3 BETA (161226) - RELEASE TEST REPORT
+Tested 16 Dec 2026 (items 1, 5 and 6 carried from V1.2: that code is unchanged) on Windows 10 Pro (Python 3.14, PyQt5 5.15, PyTorch 2.15 CPU; radioconda GNU Radio 3.10), on the
 packaged folders of this release, with the LRO logs 2024-08-12 to 2026-12-14 (40,079 echoes).
+V1.3: marked EXPERIMENTAL - a status notice in the About tab, the manual and Block Guide, every DISCLAIMER.txt,
+the READ_ME_FIRST and the 3D page's credit line. The calculations and the saved model are unchanged from V1.2; the
+bundled model run was redone with the saved model so its 3D page carries the V1.3 credit (same metrics).
 V1.2: meteor rates over time - the daily rate against the sporadic background, the peaks matched to showers and
 every shower in every year - in the Results window (new Meteor rates tab), the 3D page (new Year by year view, a
 labelled rates chart and a shower table) and the report. The model itself is unchanged from V1.1 (the saved model).
@@ -19,7 +22,8 @@ seasonal clock check showed summer fitting best about an hour earlier than winte
    from inside the flowgraph (no internet); Results, Meteor rates and Geometry tabs drawn.
 4. Both flowgraphs in GNU Radio Companion's compiler grcc (radioconda 3.10) .................................. OK
    generated without errors (only GRC's usual "no throttle" notice; the flowgraph has no signal stream), and the
-   generated programs run: "flowgraph started and running", C++ library found.
+   generated programs start and keep running (25 s each, off-screen) with no errors, C++ library found; the About text
+   carries the STATUS: EXPERIMENTAL notice.
 5. Training on the LRO logs (V1.1; V1.2 uses that model) (5-network ensemble, early stopping), times converted to UTC ........................ OK
    clock check: summer and winter now both fit best at -0.5 h (in V1.0: summer -1 to -1.5 h, winter 0 to -0.5 h).
    held-out months (26 Jun - 14 Dec 2026): physics 21.6 % of hourly deviance explained (V1.0 20.6 %), daily r 0.82
@@ -31,7 +35,7 @@ seasonal clock check showed summer fitting best about an hour earlier than winte
    (Perseids, Quadrantids, Geminids, Ursids, Orionids, Daytime Sextantids, Daytime zeta Perseids, S. delta
    Aquariids; Northern Taurids possible); 9 unidentified.
 7. Offline bundle (with PyTorch) ............................................................................ OK
-   V1.2 bundle: this release plus the offline folder of the V1.0 and V1.1 bundles (same packages): Miniforge 25.11.0-0
+   V1.3 bundle: this release plus the offline folder of the earlier bundles (same packages): Miniforge 25.11.0-0
    (SHA-256 checked), 27 wheels for Windows / Python 3.12 (PyTorch 2.15 CPU), three.js libraries. Tested by
    installing Miniforge from the bundle into an empty temporary folder and the packages with pip --no-index (no
    package downloads), then on that Python: --selftest OK and both flowgraphs in grlite OK. (pip reused a PyTorch
