@@ -39,10 +39,9 @@ Manuals: [`Manuals/`](Manuals) and [README.txt](README.txt).
 
 ## Demonstration videos
 
-Three 4-minute tours of the LRO results are attached to the [V1.2 release](../../releases/tag/v1.2-151226), each with `.srt` captions:
+Two 4-minute tours of the LRO results are attached to the [V1.2 release](../../releases/tag/v1.2-151226), each with `.srt` captions:
 
 - **one voice**: narrated by a Windows text-to-speech voice
 - **two voices**: two Windows voices taking turns
-- **Andrew and veteran**: Andrew Thornett's voice, AI-cloned from a short recording of him (Coqui XTTS-v2, run locally), with an original synthetic "veteran astronomer" voice
 
-`video_scripts/` holds the scripts that make them: the narration (`script.json`), speech synthesis (`tts2.ps1`, `tts_vet.ps1`, `clone_lines.py`), timing (`timeline.py`), the animated tour (`director.js`, `mkpage.py`) and the frame renderer (`capture.mjs`, Edge headless + ffmpeg).
+`video_scripts/` holds the scripts that make them: the narration (`script.json`), speech synthesis (`tts2.ps1`, plus `tts_vet.ps1` and `clone_lines.py` for other voices), timing (`timeline.py`), the animated tour (`director.js`, `mkpage.py`) and the frame renderer (`capture.mjs`, Edge headless + ffmpeg).
