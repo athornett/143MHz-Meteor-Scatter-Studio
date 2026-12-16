@@ -1,5 +1,8 @@
 # 143MHz Meteor Scatter Studio
 
+> [!WARNING]
+> **Experimental machine-learning project.** The physics model and neural networks in 143MHz Meteor Scatter Studio learn from a limited set of meteor echoes logged at one observatory. Their results (rates, shower identifications, the 3D reflection model) are approximations that can be imprecise or wrong. They are **not an authoritative account of meteor astronomy or of the meteor showers**, and they are not new measurements. Where they agree with established meteor science, that is a check on the method. Where they disagree, the likeliest cause is a limitation of the method or the data. For anything important, rely on established meteor science (for example the IMO shower calendar) and the peer-reviewed literature. See [DISCLAIMER.txt](DISCLAIMER.txt).
+
 Radio meteor echoes from the **GRAVES** space-surveillance radar (143.050 MHz), modelled in 3D with the forward-scatter geometry of every hour and a physics-informed neural network. Built for the 143.050 MHz Moxon at **Lichfield Radio Observatory** (UK) and the Spectrum Lab meteor logger.
 
 Andrew Thornett ([astronomy.me.uk](https://astronomy.me.uk)), with the assistance of Claude AI (Anthropic). Free software, GNU AGPL-3.0. **Permanent beta**: see [DISCLAIMER.txt](DISCLAIMER.txt).
