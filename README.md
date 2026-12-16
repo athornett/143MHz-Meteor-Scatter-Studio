@@ -36,3 +36,13 @@ Command line: `python python/ms_pipeline.py "<log folder>" "<output folder>" [--
 The [latest release](../../releases/latest) has the complete package as a zip, and an **offline bundle** (Windows 64-bit, ~320 MB) that installs everything, PyTorch included, with no internet. Make your own with `_0_MAKE_OFFLINE_BUNDLE.bat` or the program's Offline bundle tab.
 
 Manuals: [`Manuals/`](Manuals) and [README.txt](README.txt).
+
+## Demonstration videos
+
+Three 4-minute tours of the LRO results are attached to the [V1.2 release](../../releases/tag/v1.2-151226), each with `.srt` captions:
+
+- **one voice**: narrated by a Windows text-to-speech voice
+- **two voices**: two Windows voices taking turns
+- **Andrew and veteran**: Andrew Thornett's voice, AI-cloned from a short recording of him (Coqui XTTS-v2, run locally), with an original synthetic "veteran astronomer" voice
+
+`video_scripts/` holds the scripts that make them: the narration (`script.json`), speech synthesis (`tts2.ps1`, `tts_vet.ps1`, `clone_lines.py`), timing (`timeline.py`), the animated tour (`director.js`, `mkpage.py`) and the frame renderer (`capture.mjs`, Edge headless + ffmpeg).

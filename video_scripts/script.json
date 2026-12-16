@@ -1,0 +1,199 @@
+[
+ {
+  "id": "title",
+  "title": "",
+  "lines": [
+   [
+    "Meteor echoes from the GRAVES radar, recorded at Lichfield Radio Observatory and modelled in 3D.",
+    "<prosody pitch='+3%' rate='-2%'>These are two years of meteor echoes from the Graves radar, recorded at Lichfield Radio Observatory.</prosody> <prosody pitch='+12%' rate='+2%'>And modelled in three dimensions.</prosody>",
+    "Hazel"
+   ],
+   [
+    "Every echo was logged by Spectrum Lab, on a 143.050 MHz Moxon antenna pointed towards France.",
+    "<prosody pitch='+6%' rate='+0%'>Every single echo was logged by Spectrum Lab,</prosody> <prosody pitch='-2%' rate='+0%'>on a one hundred and forty three megahertz Moxon antenna,</prosody> <prosody pitch='+8%' rate='+0%'>pointed towards France.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "geometry",
+  "title": "Forward scatter",
+  "lines": [
+   [
+    "So what is GRAVES? A French space-surveillance radar near Dijon. It transmits continuously and sweeps the southern sky.",
+    "<prosody pitch='+14%' rate='+4%'>So, what is Graves?</prosody><break time='300ms'/><prosody pitch='+0%' rate='+0%'>A French space surveillance radar, near Dijon.</prosody> <prosody pitch='+5%' rate='+0%'>It transmits continuously, and sweeps the southern sky.</prosody>",
+    "George"
+   ],
+   [
+    "When a meteor burns up about 100 km high, its trail can reflect that signal across the Channel, all the way to Lichfield.",
+    "<prosody pitch='+2%' rate='+0%'>When a meteor burns up, about a hundred kilometres high,</prosody> <prosody pitch='+6%' rate='+0%'>its trail can reflect that signal across the Channel,</prosody> <prosody pitch='+14%' rate='+3%'>all the way to Lichfield!</prosody>",
+    "Hazel"
+   ],
+   [
+    "But only at just the right angle: the glowing band shows where, worked out in C++ for every hour.",
+    "<prosody pitch='+8%' rate='-4%'>But only at just the right angle.</prosody><break time='200ms'/><prosody pitch='+2%' rate='+0%'>The glowing band shows where, worked out in C plus plus, for every hour.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "day",
+  "title": "One day, hour by hour",
+  "lines": [
+   [
+    "As the Earth turns, the meteor sources rise and set, and the band of reflections sweeps across eastern France.",
+    "<prosody pitch='+4%' rate='+0%'>As the Earth turns, the meteor sources rise and set,</prosody> <prosody pitch='+9%' rate='+0%'>and the band of reflections sweeps across eastern France.</prosody>",
+    "Hazel"
+   ],
+   [
+    "The streaks are real echoes logged in each hour, replayed where the geometry says they most likely came from.",
+    "<prosody pitch='+6%' rate='+0%'>The streaks are real echoes, logged in each hour,</prosody> <prosody pitch='+0%' rate='+0%'>replayed where the geometry says they most likely came from.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "cloud",
+  "title": "Every echo",
+  "lines": [
+   [
+    "Here is every echo: 40,079 of them, from August 2024 to December 2026.",
+    "<prosody pitch='+8%' rate='+0%'>Here is every echo.</prosody><break time='200ms'/><prosody pitch='+16%' rate='+3%'>Forty thousand and seventy nine of them!</prosody> <prosody pitch='+2%' rate='+0%'>From August twenty twenty four, to December twenty twenty six.</prosody>",
+    "Hazel"
+   ],
+   [
+    "Interference bursts, almost 3,000 false echoes, were found and removed automatically.",
+    "<prosody pitch='+4%' rate='+0%'>Interference bursts, almost three thousand false echoes,</prosody> <prosody pitch='+8%' rate='+0%'>were found, and removed, automatically.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "dawn",
+  "title": "The dawn maximum",
+  "lines": [
+   [
+    "The strongest pattern is daily. Rates peak between 03:00 and 05:00 UTC at over 3 echoes an hour, and fall below 1 an hour in the late afternoon.",
+    "<prosody pitch='+8%' rate='+0%'>The strongest pattern of all is daily.</prosody><break time='200ms'/><prosody pitch='+4%' rate='+0%'>Rates peak between three and five in the morning, U T C, at over three echoes an hour,</prosody> <prosody pitch='-3%' rate='+0%'>and fall below one an hour in the late afternoon.</prosody>",
+    "George"
+   ],
+   [
+    "Why? In the early morning Lichfield faces the way the Earth is travelling, so it sweeps up more meteors, like a windscreen in the rain.",
+    "<prosody pitch='+18%' rate='-5%'>Why?</prosody><break time='250ms'/><prosody pitch='+4%' rate='+0%'>In the early morning, Lichfield faces the way the Earth is travelling,</prosody> <prosody pitch='+8%' rate='+0%'>so it sweeps up more meteors.</prosody> <prosody pitch='+15%' rate='+4%'>Like a windscreen in the rain!</prosody>",
+    "Hazel"
+   ]
+  ]
+ },
+ {
+  "id": "rates",
+  "title": "Meteor rates over time",
+  "lines": [
+   [
+    "Day by day, the meteor rate rides on a background of sporadic meteors, which drifts from under 1 to over 4 echoes an hour.",
+    "<prosody pitch='+4%' rate='+0%'>Day by day, the meteor rate rides on a background of sporadic meteors,</prosody> <prosody pitch='+8%' rate='+0%'>which drifts from under one, to over four echoes an hour.</prosody>",
+    "Hazel"
+   ],
+   [
+    "26 days stand well clear of it, and 17 of them fall on the dates of known showers:",
+    "<prosody pitch='+10%' rate='+2%'>Twenty six days stand well clear of it.</prosody> <prosody pitch='+4%' rate='+0%'>And seventeen of them fall on the dates of known showers.</prosody>",
+    "George"
+   ],
+   [
+    "the Quadrantids, Perseids and Geminids every year they were watched, and smaller ones like the Orionids and Ursids.",
+    "<prosody pitch='+8%' rate='+3%'>The Quadrantids, Perseids and Geminids, every year they were watched,</prosody> <prosody pitch='+2%' rate='+0%'>and smaller ones, like the Orionids, and the Ursids.</prosody>",
+    "Hazel"
+   ],
+   [
+    "And the other 9? They match no shower: perhaps a minor one, interference that slipped through, or chance.",
+    "<prosody pitch='+16%' rate='-4%'>And the other nine?</prosody><break time='250ms'/><prosody pitch='+4%' rate='+0%'>They match no shower at all.</prosody> <prosody pitch='-2%' rate='+0%'>Perhaps a minor one, interference that slipped through, or just chance.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "yearly",
+  "title": "Year by year",
+  "lines": [
+   [
+    "Stacked year by year, the showers line up. Radio even hears showers that arrive in daylight, invisible to the eye: one in June, and the Sextantids in September.",
+    "<prosody pitch='+6%' rate='+0%'>Stacked year by year, the showers line up.</prosody> <prosody pitch='+10%' rate='+2%'>And radio even hears showers that arrive in daylight, invisible to the eye.</prosody> <prosody pitch='+3%' rate='+0%'>One in June, and the Sextantids in September.</prosody>",
+    "Hazel"
+   ],
+   [
+    "The busiest day of all? 14 December 2026: the Geminids, at 28 echoes an hour, eight times the background!",
+    "<prosody pitch='+16%' rate='-3%'>The busiest day of all?</prosody><break time='250ms'/><prosody pitch='+4%' rate='+0%'>The fourteenth of December, twenty twenty six.</prosody> <prosody pitch='+8%' rate='+0%'>The Geminids, at twenty eight echoes an hour.</prosody> <prosody pitch='+18%' rate='+4%'>Eight times the background!</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "geminids",
+  "title": "The Geminids, against the model",
+  "lines": [
+   [
+    "The Geminids are the year's strongest shower. Around their peak in December 2026 the logs hold 602 echoes: twice 2024's total, and 1.8 times what the model expected.",
+    "<prosody pitch='+6%' rate='+0%'>The Geminids are the strongest shower of the year.</prosody> <prosody pitch='+3%' rate='+0%'>Around their peak in December twenty twenty six, the logs hold six hundred and two echoes.</prosody> <prosody pitch='+12%' rate='+2%'>Twice the total for twenty twenty four, and one point eight times what the model expected!</prosody>",
+    "Hazel"
+   ],
+   [
+    "Did the model get it wrong? It fell short in 2025 as well: the shower itself varies from year to year.",
+    "<prosody pitch='+14%' rate='-2%'>So, did the model get it wrong?</prosody><break time='250ms'/><prosody pitch='+2%' rate='+0%'>It fell short in twenty twenty five as well.</prosody> <prosody pitch='+6%' rate='+0%'>The shower itself simply varies, from year to year.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "noise",
+  "title": "The receiver matters",
+  "lines": [
+   [
+    "One more big influence: the receiver itself. For every dB of extra noise, the echo count falls by about 16%.",
+    "<prosody pitch='+4%' rate='+0%'>The model found one more big influence.</prosody> <prosody pitch='+14%' rate='+2%'>The receiver itself!</prosody><break time='150ms'/><prosody pitch='+3%' rate='+0%'>For every decibel of extra noise, the echo count falls by about sixteen percent.</prosody>",
+    "Hazel"
+   ]
+  ]
+ },
+ {
+  "id": "models",
+  "title": "Physics and the neural network",
+  "lines": [
+   [
+    "Two models were fitted: a physics model of the meteor sources and the geometry, and a small neural network on top of it.",
+    "<prosody pitch='+6%' rate='+0%'>Two models were fitted.</prosody> <prosody pitch='+2%' rate='+0%'>A physics model of the meteor sources and the geometry,</prosody> <prosody pitch='+7%' rate='+0%'>and a small neural network, trained on top of it.</prosody>",
+    "George"
+   ],
+   [
+    "On the last six months, which neither model saw, the physics model follows the daily totals with a correlation of 0.82.",
+    "<prosody pitch='+6%' rate='+0%'>And on the last six months, which neither model saw,</prosody> <prosody pitch='+9%' rate='+1%'>the physics model follows the daily totals with a correlation of nought point eight two.</prosody>",
+    "Hazel"
+   ]
+  ]
+ },
+ {
+  "id": "clock",
+  "title": "Which clock?",
+  "lines": [
+   [
+    "One correction: the PC clock was on British Summer Time! Converted to UTC, summer and winter agree, and the model fits better.",
+    "<prosody pitch='+6%' rate='-4%'>One correction.</prosody><break time='150ms'/><prosody pitch='+14%' rate='+2%'>The PC clock was on British Summer Time!</prosody> <prosody pitch='+3%' rate='+0%'>Converted to U T C, summer and winter agree, and the model fits better.</prosody>",
+    "George"
+   ]
+  ]
+ },
+ {
+  "id": "close",
+  "title": "",
+  "lines": [
+   [
+    "The model, the software and an offline installer are all free on GitHub:",
+    "<prosody pitch='+8%' rate='+0%'>The model, the software, and an offline installer, are all free on GitHub.</prosody>",
+    "Hazel"
+   ],
+   [
+    "143MHz Meteor Scatter Studio.",
+    "<prosody pitch='+10%' rate='+2%'>Look for the one four three megahertz Meteor Scatter Studio!</prosody>",
+    "George"
+   ]
+  ]
+ }
+]
