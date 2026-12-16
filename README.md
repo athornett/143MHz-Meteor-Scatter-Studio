@@ -44,4 +44,4 @@ Two 4-minute tours of the LRO results are attached to the [V1.2 release](../../r
 - **one voice**: narrated by a Windows text-to-speech voice
 - **two voices**: two Windows voices taking turns
 
-`video_scripts/` holds the scripts that make them: the narration (`script.json`), speech synthesis (`tts2.ps1`, plus `tts_vet.ps1` and `clone_lines.py` for other voices), timing (`timeline.py`), the animated tour (`director.js`, `mkpage.py`) and the frame renderer (`capture.mjs`, Edge headless + ffmpeg).
+`video_scripts/` holds the scripts that make them: the narration (`script.json`), speech synthesis (`tts2.ps1`, plus `tts_vet.ps1` for the second voice), timing (`timeline.py`), the animated tour (`director.js`, `mkpage.py`) and the frame renderer (`capture.mjs`, Edge headless + ffmpeg).

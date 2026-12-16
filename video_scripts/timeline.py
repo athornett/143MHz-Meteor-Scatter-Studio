@@ -5,20 +5,12 @@ import numpy as np
 V = os.path.dirname(os.path.abspath(__file__))
 TOTAL, LEAD, TAIL, GAP_IN = 240.0, 2.5, 5.0, 0.5
 script = json.load(open(os.path.join(V, 'script.json'), encoding='utf-8'))
-CLONE = os.environ.get('CLONE')          # folder with cloned male-narrator lines (replaces George)
-TEMPO = float(os.environ.get('TEMPO', '1'))  # speed-up for cloned lines if needed
 
 clips = []
 for i, sc in enumerate(script):
     for j, _ in enumerate(sc['lines']):
-        cl = CLONE and script[i]['lines'][j][2] == 'George'
         vt = os.environ.get('VET') and script[i]['lines'][j][2] == 'Hazel'
-        fn = os.path.join(V, CLONE if cl else (os.environ['VET'] if vt else 'wav'), '%02d_%02d.wav' % (i, j))
-        if cl and TEMPO != 1:
-            import subprocess
-            tf = fn[:-4] + '_t.wav'
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', fn, '-af', 'atempo=%g' % TEMPO, tf], check=True)
-            fn = tf
+        fn = os.path.join(V, os.environ['VET'] if vt else 'wav', '%02d_%02d.wav' % (i, j))
         with wave.open(fn) as w:
             rate, ch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
             a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
@@ -29,7 +21,7 @@ for i, sc in enumerate(script):
         a = a[max(0, nz[0] - int(0.03 * rate)): nz[-1] + int(0.08 * rate)]
         clips.append((i, j, a, rate))
 
-# loudness-match every line to the same speech RMS (cloned lines come out louder)
+# loudness-match every line to the same speech RMS
 def srms(a):
     b = a[np.abs(a) > 300]
     return np.sqrt(np.mean(b ** 2)) if len(b) else 1.0
